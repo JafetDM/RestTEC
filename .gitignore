@@ -1,4 +1,6 @@
-# Angular specific
+# =========================
+# Angular
+# =========================
 /dist/
 /out-tsc/
 /tmp/
@@ -6,21 +8,155 @@
 /e2e/test-output/
 /.angular/
 .angular/
-
-# Node modules and dependency files
-/node_modules/
-
-# Environment files
-/.env
-
-# Angular CLI and build artefacts
 /.angular-cli.json
 /.ng/
 
-# TypeScript cache
-*.tsbuildinfo
+# =========================
+# React (CRA / Vite / Next.js)
+# =========================
+build/
+.next/
+out/
+.vite/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
-# Logs
+# =========================
+# Node modules & Logs
+# =========================
+/node_modules/
+node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# =========================
+# TypeScript
+# =========================
+*.tsbuildinfo
+*.js.map
+*.d.ts.map
+
+# =========================
+# Environment files
+# =========================
+/.env
+.env
+.env.*
+!.env.example
+
+# =========================
+# C# / .NET & Visual Studio
+# =========================
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio / Rider / .NET local files
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.userprefs
+*.csproj.user
+*.vbproj.user
+*.fsproj.user
+*.cache
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+launchSettings.local.json
+appsettings.Development.json
+appsettings.Local.json
+
+# =========================
+# SQL Server
+# =========================
+# Database files
+*.mdf
+*.ldf
+*.ndf
+*.bak
+*.trn
+*.bacpac
+*.dacpac
+
+# SQL Server Data Tools (SSDT)
+*.dbmdl
+*.jfm
+*.sqlproj.user
+*.publish.xml
+*.refactorlog
+
+# Local SQL dumps & scripts with possible sensitive data
+*.dump
+*.sql.gz
+
+# =========================
+# macOS
+# =========================
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+*.icloud
+
+# =========================
+# GitHub / Git local files
+# =========================
+# Archivos temporales de Git y parches locales
+*.orig
+*.rej
+*.patch
+
+# Archivos locales de GitHub Pages / Jekyll (si se generan localmente)
+_site/
+.sass-cache/
+.jekyll-cache/
+.jekyll-metadata
+
+# Descomentar SOLO si NO se quiere subir Actions,
+# templates de PR/issues o configuración del repo a GitHub:
+# .github/
