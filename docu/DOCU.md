@@ -1,7 +1,7 @@
 # RestTEC: decisiones de diseño y estado del proyecto
 
 Registro vivo de las decisiones técnicas tomadas por el equipo y del estado de cada componente.
-Las reglas generales están en `.claude/AGENTS.md`; este documento registra **qué se decidió, cuándo y por qué**.
+Las reglas generales están en `AGENTS.md`; este documento registra **qué se decidió, cuándo y por qué**.
 
 ---
 

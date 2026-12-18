@@ -50,9 +50,9 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 
 ### Entidades
 - **CLIENTE**: `Cédula` (PK), Nombre_completo (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, Dirección (Provincia, Cantón, Distrito), **Teléfonos (multivaluado)**, Correo, Contraseña.
-- **EMPLEADO**: `Id_empleado`, Nombre (Name1, Name2, Apellido1, Apellido2), Fecha_nacimiento, Residencia (Provincia, Cantón, Distrito), Salario, **Rol** (`Dueño`, `Admin`, `Chef`), Correo (único), Contraseña, **Teléfonos (multivaluado)**.
+- **EMPLEADO**: `Id_empleado`, Nombre (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, Residencia (Provincia, Cantón, Distrito), Salario, **Rol** (`Dueño`, `Admin`, `Chef`), Correo (único), Contraseña, **Teléfonos (multivaluado)**.
 - **RESTAURANTE**: `Id_restaurante`, Nombre, Ubicación (Provincia, Cantón, Distrito), Capacidad, **Teléfonos (multivaluado)**.
-- **MESA** (*entidad débil* de RESTAURANTE): `Número` (llave parcial), Capacidad, Ocupado.
+- **MESA** (*entidad débil* de RESTAURANTE): `Número` (llave parcial), Capacidad, Ocupado (derivado: la mesa tiene un pedido activo).
 - **PLATO**: `Id_plato`, Nombre, Descripción, Calorías, Tiempo_preparación, `Es_predeterminado`.
 - **CATEGORÍA**: `Id_categoría`, Nombre.
 - **INGREDIENTE**: `Id_ingrediente`, Nombre.
@@ -109,7 +109,7 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 
 ## 7. Calidad (la nota depende de esto)
 
-- **El código debe compilar siempre** en `main`. Código que no compila = nota 0.
+- **El código debe compilar siempre** en `main` y en `develop`. Código que no compila = nota 0.
 - **Cada excepción no controlada en la defensa resta 2 puntos.** Manejar errores en API (middleware global, respuestas HTTP coherentes 400/401/403/404/409/500), validar en front antes de enviar, y mostrar mensajes amigables en UI. Nunca dejar que una excepción llegue cruda al usuario.
 - No se evalúan funcionalidades parciales ni no integradas: priorizar flujos completos de punta a punta (Web/Móvil ↔ API ↔ BD).
 - Código **documentado** (XML doc comments en C#, TSDoc en TypeScript). Cada integrante debe poder explicar cualquier parte del código: preferir soluciones claras sobre ingeniosas.
@@ -117,7 +117,10 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 
 ## 8. Flujo de trabajo con Git
 
-- Ramas `feature/<tema>` desde `main`; integrar mediante PR. No hacer commits directos a `main`.
+- Ramas permanentes: `main` (versión estable que se entrega) y `develop` (integración del trabajo del equipo).
+- Cada tarea se trabaja en una rama `feature/<tema>` creada desde `develop` y se integra a `develop` mediante PR.
+- Al cerrar cada sprint, `develop` se une a `main` mediante PR. No hacer commits directos a `main`.
+- Antes de aprobar un PR, otro integrante lo revisa y confirma que compila y que pasan las pruebas.
 - Commits convencionales (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, …).
 - No commitear binarios de build, `node_modules`, `.env` ni credenciales.
 - El uso de control de versiones es obligatorio (sin él = nota 0); el historial también evidencia el trabajo en equipo.

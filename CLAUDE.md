@@ -1,5 +1,5 @@
 # CLAUDE.md
 
-Las reglas fundamentales del proyecto RestTEC están en `.claude/AGENTS.md`:
+Las reglas fundamentales del proyecto RestTEC están en `AGENTS.md`:
 
-@.claude/AGENTS.md
+@AGENTS.md
