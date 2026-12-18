@@ -9,7 +9,10 @@ export function mensajeErrorLogin(error: unknown): string {
     return 'No se pudo iniciar sesión. Intenta de nuevo.';
   }
   switch (error.status) {
-    case 0:
+    case 0: // sin red o el servidor web no responde
+    case 502: // IIS / proxy no logra comunicarse con la API
+    case 503:
+    case 504:
       return 'No hay conexión con el servidor. Revisa tu red e intenta de nuevo.';
     case 400:
     case 401:

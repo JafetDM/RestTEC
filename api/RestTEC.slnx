@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="RestTEC.Api.Tests/RestTEC.Api.Tests.csproj" />
   <Project Path="RestTEC.Api/RestTEC.Api.csproj" />
 </Solution>

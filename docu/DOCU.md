@@ -32,6 +32,8 @@ Las reglas generales están en `.claude/AGENTS.md`; este documento registra **qu
 | D-21 | 2026-12-18 | La clave de firma JWT **no está en el repo**: en desarrollo se genera aleatoria al arrancar; en producción es obligatoria vía variable de entorno `Jwt__Clave`. | Regla de `AGENTS.md`: secretos fuera del repositorio. |
 | D-22 | 2026-12-18 | Login limitado a **10 intentos por minuto por IP** (HTTP 429). Si el correo no existe se verifica contra un hash ficticio. | Mitiga fuerza bruta y evita revelar qué correos existen. |
 | D-23 | 2026-12-18 | Navegación por rol: guards `autenticadoGuard` (sin sesión → `/login?returnUrl=…`), `rolGuard` (rol incorrecto → `/no-autorizado`) e `invitadoGuard` (con sesión, `/login` → inicio del rol). Rutas: `/administracion` (DUENO), `/restaurante` (ADMIN), `/cocina` (CHEF). | Implementa D-09. Si la API responde 401 a una petición autenticada, el interceptor cierra la sesión. |
+| D-24 | 2026-12-18 | Los errores HTTP 502, 503 y 504 en el login se muestran como "No hay conexión con el servidor". | Con la API caída, IIS o el proxy de desarrollo responden 502/503/504; "el servidor tuvo un problema" confundía al usuario. |
+| D-25 | 2026-12-18 | La configuración de JWT y del límite de intentos se lee mediante el patrón de opciones (al usarse), no antes de construir la app. El límite es configurable con `RateLimit:LoginPorMinuto` (10 por defecto). | Permite que las pruebas de integración inyecten su propia configuración y evita leer valores sin validar. |
 
 ## 2. Entorno de desarrollo
 
@@ -47,8 +49,8 @@ Las reglas generales están en `.claude/AGENTS.md`; este documento registra **qu
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | Proyecto base (AB#62), login (AB#63) y navegación por rol (AB#64) listos. Vistas de cada rol vacías. |
-| API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuario de prueba en memoria, hash PBKDF2 y JWT. Sin BD todavía. |
+| Web (Angular) | `web/` | US03 (AB#61) completa: login, sesión y navegación por rol, con 58 pruebas unitarias. Vistas de cada rol vacías. |
+| API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
 | MongoDB (feedback) | — | No iniciado |
@@ -56,14 +58,14 @@ Las reglas generales están en `.claude/AGENTS.md`; este documento registra **qu
 
 ## 4. Seguimiento de User Stories
 
-### AB#61: US03 – Inicio de sesión web por rol
+### AB#61: US03 – Inicio de sesión web por rol (completa)
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| AB#62 | Crear el proyecto web base | Hecho (pendiente de commit) |
-| AB#63 | Diseñar la pantalla de inicio de sesión | Hecho (pendiente de commit) |
-| AB#64 | Crear la navegación por rol | Hecho (pendiente de commit) |
-| AB#65 | Probar el flujo de inicio de sesión | Pendiente |
+| AB#62 | Crear el proyecto web base | Hecho |
+| AB#63 | Diseñar la pantalla de inicio de sesión | Hecho |
+| AB#64 | Crear la navegación por rol | Hecho |
+| AB#65 | Probar el flujo de inicio de sesión | Hecho (pendiente de commit) |
 
 ## 5. Cómo ejecutar
 
@@ -80,6 +82,13 @@ npm install       # primera vez
 npm start         # http://localhost:4200
 npm run build     # build de producción en web/dist/restec-web
 npx ng test --watch=false
+```
+
+Pruebas de la API:
+
+```bash
+cd api
+dotnet test
 ```
 
 ## 6. Contrato provisional de autenticación web (D-15)
@@ -119,7 +128,7 @@ El correo se envía normalizado (sin espacios y en minúsculas). La API nunca de
 
 ## 7. Usuario de prueba y migración a la BD (D-18, D-19)
 
-**Usuario de prueba (solo desarrollo):** `dueno@resttec.test`, rol `DUENO`.
+**Usuarios de prueba (solo desarrollo):** `dueno@resttec.test` (DUENO), `admin@resttec.test` (ADMIN, restaurante 1) y `chef@resttec.test` (CHEF, restaurante 1).
 `appsettings.Development.json` está en el `.gitignore`: cada integrante crea el suyo a partir de la plantilla.
 
 **Configurar el usuario de prueba (una vez por máquina):**
@@ -134,10 +143,44 @@ dotnet run --no-launch-profile -- hash "LaContraseñaQueQuieras"
 
 En ningún archivo queda la contraseña en texto plano; solo su hash.
 
-Para probar los otros roles basta con agregar otra entrada en `UsuariosPrueba` con `"Rol": "ADMIN"` o `"Rol": "CHEF"`.
+Cada usuario necesita su propio hash (la plantilla trae las tres entradas). Se puede usar la misma contraseña para los tres; cada hash tendrá una sal distinta.
 
 **Migrar a SQL Server:**
 1. Crear la tabla de empleados con la columna `ContrasenaHash NVARCHAR(200) NOT NULL` y `Correo` único (normalizado en minúsculas).
 2. Implementar `IEmpleadoRepository` con acceso a SQL Server (p. ej. `EmpleadoRepositorySqlServer`).
 3. En `Program.cs`, reemplazar el registro de `EmpleadoRepositoryEnMemoria` por la nueva implementación y quitar la sección `UsuariosPrueba`.
 4. Los hashes existentes son compatibles: se insertan tal cual. `AuthService`, el controlador y la web no cambian.
+
+## 8. Pruebas de AB#65 (flujo de inicio de sesión)
+
+### Pruebas automatizadas
+
+| Proyecto | Archivo | Qué cubre |
+|---|---|---|
+| API | `Unitarias/Pbkdf2PasswordHasherTests.cs` | Formato del hash, sal distinta por hash, verificación correcta e incorrecta, hashes mal formados sin excepción. |
+| API | `Unitarias/AuthServiceTests.cs` | Login válido, normalización del correo, contraseña incorrecta, correo inexistente. |
+| API | `Integracion/LoginEndpointTests.cs` | Login válido por rol (token con el rol), 401 con el mismo mensaje para contraseña incorrecta y correo inexistente, 400 por campos vacíos, correo inválido o cuerpo ausente, la respuesta nunca incluye contraseña ni hash, 429 al superar el límite. |
+| Web | `core/auth/auth.service.spec.ts` | Sesión: guardado sin contraseña, ruta de inicio por rol, rol desconocido, sesión vencida o corrupta, recarga de página, cierre de sesión. |
+| Web | `core/auth/auth.guards.spec.ts` | Acceso sin sesión → login con `returnUrl`; matriz rol × vista (permitido / no autorizado); login con sesión → inicio del rol. |
+| Web | `core/auth/auth.interceptor.spec.ts` | Token solo hacia la API; un 401 cierra la sesión, salvo en el propio login. |
+| Web | `core/auth/auth-errors.spec.ts` | Mensaje para cada código HTTP. |
+| Web | `features/auth/login/login.spec.ts` | Campos vacíos, correo inválido, estado de carga y doble clic, credenciales inválidas, sin conexión, redirección por rol, `returnUrl` interno y externo, mostrar/ocultar contraseña. |
+| Web | `core/layout/shell.spec.ts` | Nombre y rol en el encabezado; cerrar sesión. |
+
+Resultado (2026-12-18): **API 27/27** y **web 58/58**. Se comprobó que las pruebas detectan regresiones al alterar a propósito la ruta del chef y la limpieza del formulario (4 pruebas fallaron, como se esperaba).
+
+### Prueba manual en navegador (API + web reales)
+
+Para cada rol (DUENO, ADMIN, CHEF): acceso sin sesión a su vista → login con `returnUrl`; contraseña incorrecta → alerta; login válido → su vista y la etiqueta del rol; `/` → su vista; las vistas de los otros dos roles → `/no-autorizado`; recargar la página conserva la sesión; cerrar sesión → `/login`; volver a la vista → login. También: campos vacíos y API caída.
+Resultado: 31/31 verificaciones correctas, sin excepciones ni errores en la consola.
+
+### Problemas encontrados y soluciones
+
+| Problema | Causa | Solución |
+|---|---|---|
+| La API respondía 500 en cada login. | Las validaciones (`[Required]`) del `record LoginRequest` estaban en las propiedades; ASP.NET Core exige ponerlas en los parámetros del constructor. | Se movieron al constructor del record. Hay una prueba de integración que lo cubre. |
+| La página "No autorizado" fallaría al abrirse. | Se llamaba a `inject()` dentro de un `computed`, fuera del contexto de inyección. | Se inyecta el servicio en un campo del componente. |
+| Tras una contraseña incorrecta aparecía también "Escribe tu contraseña." | Al limpiar la contraseña el formulario seguía marcado como enviado. | Se reinicia el estado de envío al mostrar la alerta. |
+| Con la API caída, el mensaje decía "El servidor tuvo un problema". | El proxy o IIS responden 502/503/504, no 0. | Esos códigos muestran "No hay conexión con el servidor" (D-24). |
+| Al generar el hash, la salida incluía un mensaje de `launchSettings`. | `dotnet run` imprime el perfil de arranque. | Usar `dotnet run --no-launch-profile -- hash "<contraseña>"`. |
+| Aviso de vulnerabilidad alta en `Microsoft.Bcl.Cryptography` 10.0.2. | Dependencia indirecta del paquete JWT. | Se fijó la versión 10.0.16. |

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using RestTEC.Api.Controllers;
 using RestTEC.Api.Datos;
@@ -39,12 +40,13 @@ builder.Services.AddOptions<JwtOptions>()
     .Bind(builder.Configuration.GetSection(JwtOptions.Seccion))
     .ValidateDataAnnotations()
     .ValidateOnStart();
-var jwt = builder.Configuration.GetSection(JwtOptions.Seccion).Get<JwtOptions>() ?? new JwtOptions();
-
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+// Los parámetros del JWT se toman de JwtOptions ya validadas (no se lee la configuración antes de Build).
 builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(o =>
+    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((o, opciones) =>
     {
+        var jwt = opciones.Value;
         o.MapInboundClaims = false;
         o.TokenValidationParameters = new TokenValidationParameters
         {
@@ -58,12 +60,17 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+// Intentos de login por minuto y por IP. Configurable ("RateLimit:LoginPorMinuto") para las pruebas.
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddPolicy(PoliticasRateLimit.Login, contexto => RateLimitPartition.GetFixedWindowLimiter(
-        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy(PoliticasRateLimit.Login, contexto =>
+    {
+        var limite = contexto.RequestServices.GetRequiredService<IConfiguration>().GetValue("RateLimit:LoginPorMinuto", 10);
+        return RateLimitPartition.GetFixedWindowLimiter(
+            contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = limite, Window = TimeSpan.FromMinutes(1) });
+    });
 });
 
 builder.Services.AddSingleton(TimeProvider.System);
