@@ -1,8 +1,13 @@
 import { Component } from '@angular/core';
+import { ListaPedidos } from './pedidos/lista-pedidos/lista-pedidos';
 
-/** Vista de inicio del rol ADMIN. Los módulos se agregan en las siguientes historias. */
+/**
+ * Vista de inicio del rol ADMIN (Administrador de Restaurante).
+ * Al iniciar sesión muestra por defecto los pedidos activos del restaurante (US07).
+ */
 @Component({
   selector: 'app-restaurante-inicio',
+  imports: [ListaPedidos],
   templateUrl: './inicio.html',
   styleUrl: '../../core/layout/pagina-inicio.scss',
 })

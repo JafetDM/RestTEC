@@ -1,0 +1,107 @@
+:host {
+  display: block;
+}
+
+.estado {
+  padding: 2rem 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--rt-papel);
+  color: var(--rt-tinta-suave);
+  text-align: center;
+}
+
+.resumen {
+  margin-bottom: 0.75rem;
+  color: var(--rt-tinta-suave);
+}
+
+.tabla {
+  border-radius: 0.75rem;
+  background: var(--rt-papel);
+  box-shadow: 0 1px 3px rgba(26, 36, 32, 0.08);
+}
+
+.table {
+  --bs-table-bg: transparent;
+
+  th,
+  td {
+    padding: 0.85rem 1rem;
+    vertical-align: top;
+  }
+
+  thead th {
+    border-bottom: 2px solid var(--rt-culantro);
+    color: var(--rt-tinta-suave);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+}
+
+.pedido-numero {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hora {
+  display: block;
+  font-weight: 600;
+}
+
+.hace,
+.detalle {
+  display: block;
+  color: var(--rt-tinta-suave);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.sin-asignar {
+  color: var(--rt-chile);
+  font-weight: 600;
+}
+
+.estado-pedido {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &[data-estado='NO_REALIZADO'] {
+    background: #f6dcd9;
+    color: var(--rt-chile);
+  }
+
+  &[data-estado='EN_PREPARACION'] {
+    background: #fcebc7;
+    color: #6b4a07;
+  }
+
+  &[data-estado='LISTO'] {
+    background: var(--rt-culantro);
+    color: var(--rt-papel);
+  }
+
+  &[data-estado='ENTREGADO'] {
+    background: var(--rt-fondo);
+    color: var(--rt-tinta);
+  }
+}
+
+.platos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.monto {
+  display: block;
+  font-weight: 700;
+  white-space: nowrap;
+}
