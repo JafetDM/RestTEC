@@ -34,6 +34,10 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-23 | 2026-12-18 | Navegación por rol: guards `autenticadoGuard` (sin sesión → `/login?returnUrl=…`), `rolGuard` (rol incorrecto → `/no-autorizado`) e `invitadoGuard` (con sesión, `/login` → inicio del rol). Rutas: `/administracion` (DUENO), `/restaurante` (ADMIN), `/cocina` (CHEF). | Implementa D-09. Si la API responde 401 a una petición autenticada, el interceptor cierra la sesión. |
 | D-24 | 2026-12-18 | Los errores HTTP 502, 503 y 504 en el login se muestran como "No hay conexión con el servidor". | Con la API caída, IIS o el proxy de desarrollo responden 502/503/504; "el servidor tuvo un problema" confundía al usuario. |
 | D-25 | 2026-12-18 | La configuración de JWT y del límite de intentos se lee mediante el patrón de opciones (al usarse), no antes de construir la app. El límite es configurable con `RateLimit:LoginPorMinuto` (10 por defecto). | Permite que las pruebas de integración inyecten su propia configuración y evita leer valores sin validar. |
+| D-26 | 2026-12-18 | Los pedidos de la Vista Administrador de Restaurante se obtienen por la abstracción `PedidosApi`. En el Sprint 1 la implementación `PedidosApiPrueba` devuelve datos de prueba en memoria. Se registra con `providedIn: 'root'` en `pedidos-api.ts`, no en `app.config.ts`. | Mismo patrón que `AuthApi` (D-15). Así los datos de prueba quedan en el chunk de la vista y no aumentan el paquete inicial (presupuesto de 500 kB, D-13). En el Sprint 2 se cambia la implementación por la que llama a la API. |
+| D-27 | 2026-12-18 | Estados de pedido en código: `NO_REALIZADO`, `EN_PREPARACION`, `LISTO`, `ENTREGADO`. En pantalla: Pendiente, En preparación, Listo, Entregado. | Mismo criterio que los roles (D-08), sin tildes en los códigos. |
+| D-28 | 2026-12-18 | Un pedido es **activo** mientras tenga platos sin facturar. La lista se ordena por `Fecha_hora` ascendente y, si dos pedidos empatan, por `Id_pedido`. | Requisito del enunciado: pedidos activos ordenados del primero al último solicitado. |
+| D-29 | 2026-12-18 | La hora y los montos se formatean con funciones propias (`horaPedido`, `formatoColones`) en lugar de `DatePipe`. | `DatePipe` subía el paquete inicial de 486 kB a 508 kB y superaba el presupuesto. |
 
 ## 2. Entorno de desarrollo
 
@@ -49,7 +53,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa: login, sesión y navegación por rol, con 58 pruebas unitarias. Vistas de cada rol vacías. |
+| Web (Angular) | `web/` | US03 (AB#61) completa: login, sesión y navegación por rol. US07 (AB#81) en progreso: lista de pedidos activos con datos de prueba (AB#82). 70 pruebas unitarias. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -66,6 +70,17 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | AB#63 | Diseñar la pantalla de inicio de sesión | Hecho |
 | AB#64 | Crear la navegación por rol | Hecho |
 | AB#65 | Probar el flujo de inicio de sesión | Hecho (pendiente de commit) |
+
+### AB#81: US07 – Vistas de pedidos activos y facturación (en progreso)
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| AB#82 | Maquetar la lista de pedidos activos | Hecho (pendiente de revisión) |
+| AB#83 | Crear la selección de platos a facturar | Pendiente |
+| AB#84 | Maquetar la factura | Pendiente |
+| AB#85 | Cargar datos de prueba en las vistas | Pendiente |
+
+**AB#82** (`web/src/app/features/restaurante/pedidos/`): al entrar a `/restaurante` el administrador ve los pedidos activos con número, hora y tiempo transcurrido, mesa y comensales, cliente, chef (o "Sin asignar"), estado, platos y total. Si el pedido ya tiene una factura parcial, muestra cuánto falta por facturar. Tiene estados de carga, error con botón Reintentar y lista vacía. Pruebas en `pedidos.utils.spec.ts` (orden, totales, formato de hora y colones) y `lista-pedidos.spec.ts` (orden en pantalla, sin chef, pendiente por facturar, lista vacía, carga, error y reintento).
 
 ## 5. Cómo ejecutar
 
