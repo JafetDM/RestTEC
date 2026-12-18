@@ -1,0 +1,60 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem clamp(1rem, 4vw, 2.5rem);
+  background: var(--rt-culantro);
+  color: var(--rt-papel);
+}
+
+.barra__marca {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--rt-maduro);
+  text-decoration: none;
+}
+
+.barra__usuario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.barra__nombre {
+  font-weight: 600;
+}
+
+.barra__rol {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--rt-maduro);
+  color: var(--rt-tinta);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.barra__salir {
+  --bs-btn-color: var(--rt-papel);
+  --bs-btn-border-color: rgba(255, 255, 255, 0.6);
+  --bs-btn-hover-color: var(--rt-culantro);
+  --bs-btn-hover-bg: var(--rt-papel);
+  --bs-btn-hover-border-color: var(--rt-papel);
+}
+
+.contenido {
+  flex: 1;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem);
+}

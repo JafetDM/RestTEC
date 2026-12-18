@@ -1,0 +1,19 @@
+@host = http://localhost:5081
+
+### Login válido (usuario de prueba de appsettings.Development.json)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "dueno@resttec.test", "contrasena": "RestTEC-2026" }
+
+### Contraseña incorrecta -> 401
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "dueno@resttec.test", "contrasena": "otra" }
+
+### Campos vacíos -> 400
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "", "contrasena": "" }

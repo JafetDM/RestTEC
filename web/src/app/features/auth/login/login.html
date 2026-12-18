@@ -1,0 +1,98 @@
+<main class="login">
+  <section class="login__marca" aria-labelledby="marca-titulo">
+    <h1 id="marca-titulo" class="login__logo">RestTEC</h1>
+    <p class="login__lema">Restaurantes, menú, cocina y facturación en un solo lugar.</p>
+
+    <dl class="login__roles">
+      <div>
+        <dt>Dueños</dt>
+        <dd>Restaurantes, empleados y mesas.</dd>
+      </div>
+      <div>
+        <dt>Administradores</dt>
+        <dd>Platos, menú, facturas y reportes.</dd>
+      </div>
+      <div>
+        <dt>Chefs</dt>
+        <dd>Pedidos de la cocina y su preparación.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="login__panel">
+    <div class="comanda">
+      <form class="comanda__papel" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+        <header class="comanda__encabezado">
+          <h2 class="comanda__titulo">Inicia sesión</h2>
+          <p class="comanda__ayuda">Usa el correo y la contraseña que te asignó tu restaurante.</p>
+        </header>
+
+        @if (error(); as mensaje) {
+          <div class="alert alert-danger py-2" role="alert">{{ mensaje }}</div>
+        }
+
+        <div class="mb-3">
+          <label class="form-label" for="correo">Correo electrónico</label>
+          <input
+            id="correo"
+            class="form-control form-control-lg"
+            type="email"
+            formControlName="correo"
+            autocomplete="username"
+            inputmode="email"
+            [class.is-invalid]="mostrarError('correo')"
+            [attr.aria-invalid]="mostrarError('correo')"
+            aria-describedby="correo-error"
+          />
+          @if (mostrarError('correo')) {
+            <div id="correo-error" class="invalid-feedback">
+              @if (form.controls.correo.hasError('required')) {
+                Escribe tu correo electrónico.
+              } @else {
+                Escribe un correo válido, por ejemplo nombre&#64;restaurante.com.
+              }
+            </div>
+          }
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label" for="contrasena">Contraseña</label>
+          <div class="input-group input-group-lg has-validation">
+            <input
+              id="contrasena"
+              class="form-control"
+              [type]="mostrarContrasena() ? 'text' : 'password'"
+              formControlName="contrasena"
+              autocomplete="current-password"
+              [class.is-invalid]="mostrarError('contrasena')"
+              [attr.aria-invalid]="mostrarError('contrasena')"
+              aria-describedby="contrasena-error"
+            />
+            <button
+              class="btn btn-outline-secondary comanda__ver"
+              type="button"
+              (click)="alternarContrasena()"
+              [disabled]="cargando()"
+              [attr.aria-pressed]="mostrarContrasena()"
+              aria-controls="contrasena"
+            >
+              {{ mostrarContrasena() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+            @if (mostrarError('contrasena')) {
+              <div id="contrasena-error" class="invalid-feedback">Escribe tu contraseña.</div>
+            }
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg w-100" type="submit" [disabled]="cargando()">
+          @if (cargando()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            Iniciando sesión…
+          } @else {
+            Iniciar sesión
+          }
+        </button>
+      </form>
+    </div>
+  </section>
+</main>

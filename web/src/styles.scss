@@ -1,0 +1,67 @@
+/* Estilos globales de RestTEC Web. Bootstrap y la fuente se cargan antes desde angular.json. */
+
+:root {
+  /* Paleta (D-15 en docu/DOCU.md) */
+  --rt-culantro: #1e4d3b;
+  --rt-culantro-oscuro: #143528;
+  --rt-maduro: #f2b33d;
+  --rt-chile: #b93a2e;
+  --rt-papel: #ffffff;
+  --rt-fondo: #e8eeea;
+  --rt-tinta: #1a2420;
+  --rt-tinta-suave: #50605a;
+
+  --rt-fuente: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+
+  /* Bootstrap toma estos valores */
+  --bs-body-font-family: var(--rt-fuente);
+  --bs-body-color: var(--rt-tinta);
+  --bs-primary: var(--rt-culantro);
+  --bs-primary-rgb: 30, 77, 59;
+  --bs-danger: var(--rt-chile);
+  --bs-danger-rgb: 185, 58, 46;
+  --bs-form-invalid-color: var(--rt-chile);
+  --bs-form-invalid-border-color: var(--rt-chile);
+  --bs-link-color: var(--rt-culantro);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--rt-fondo);
+}
+
+/* Foco visible y consistente para teclado */
+:focus-visible {
+  outline: 3px solid var(--rt-maduro);
+  outline-offset: 2px;
+}
+
+.form-control:focus {
+  border-color: var(--rt-culantro);
+  box-shadow: 0 0 0 0.25rem rgba(242, 179, 61, 0.45);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--rt-culantro);
+  --bs-btn-border-color: var(--rt-culantro);
+  --bs-btn-hover-bg: var(--rt-culantro-oscuro);
+  --bs-btn-hover-border-color: var(--rt-culantro-oscuro);
+  --bs-btn-active-bg: var(--rt-culantro-oscuro);
+  --bs-btn-active-border-color: var(--rt-culantro-oscuro);
+  --bs-btn-disabled-bg: var(--rt-culantro);
+  --bs-btn-disabled-border-color: var(--rt-culantro);
+  --bs-btn-focus-shadow-rgb: 242, 179, 61;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

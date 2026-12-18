@@ -1,0 +1,110 @@
+:host {
+  display: block;
+  min-height: 100%;
+}
+
+.login {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+
+  @media (max-width: 991.98px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+}
+
+/* Panel de marca */
+.login__marca {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: clamp(2rem, 6vw, 5rem);
+  background: var(--rt-culantro);
+  color: var(--rt-papel);
+}
+
+.login__logo {
+  margin: 0;
+  font-size: clamp(3.5rem, 7.5vw, 7rem);
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--rt-maduro);
+}
+
+.login__lema {
+  max-width: 26ch;
+  margin: 0;
+  font-size: clamp(1.125rem, 1.8vw, 1.5rem);
+  line-height: 1.35;
+}
+
+.login__roles {
+  display: grid;
+  gap: 1rem;
+  max-width: 34ch;
+  margin: 1rem 0 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+
+  dt {
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  @media (max-width: 991.98px) {
+    display: none;
+  }
+}
+
+/* Comanda */
+.login__panel {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: clamp(1.5rem, 5vw, 4rem) 1rem;
+}
+
+.comanda {
+  width: 100%;
+  max-width: 26rem;
+  filter: drop-shadow(0 18px 28px rgba(20, 53, 40, 0.18));
+}
+
+.comanda__papel {
+  --diente: 18px;
+  padding: clamp(1.25rem, 5vw, 2rem) clamp(1.25rem, 5vw, 2rem) calc(2rem + var(--diente));
+  background: var(--rt-papel);
+  border-top: 6px solid var(--rt-maduro);
+  /* Borde inferior dentado, como una comanda arrancada del talonario */
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% /
+    var(--diente) 100%;
+}
+
+.comanda__encabezado {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 2px dashed #c9d3ce;
+}
+
+.comanda__titulo {
+  margin: 0 0 0.35rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.comanda__ayuda {
+  margin: 0;
+  color: var(--rt-tinta-suave);
+}
+
+.comanda__ver {
+  min-width: 6.5rem;
+}

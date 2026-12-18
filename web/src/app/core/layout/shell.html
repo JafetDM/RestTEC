@@ -1,0 +1,15 @@
+<header class="barra">
+  <a class="barra__marca" [routerLink]="inicio()">RestTEC</a>
+
+  @if (usuario(); as u) {
+    <div class="barra__usuario">
+      <span class="barra__nombre">{{ u.nombre }}</span>
+      <span class="barra__rol">{{ nombreRol() }}</span>
+      <button class="btn btn-sm barra__salir" type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+    </div>
+  }
+</header>
+
+<main class="contenido">
+  <router-outlet />
+</main>

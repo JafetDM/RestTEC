@@ -1,0 +1,105 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using RestTEC.Api.Controllers;
+using RestTEC.Api.Datos;
+using RestTEC.Api.Seguridad;
+using RestTEC.Api.Servicios;
+
+// Utilidad para generar el hash de una contraseña sin levantar la API:
+//   dotnet run --no-launch-profile -- hash "MiContraseña"
+if (args is ["hash", var contrasena])
+{
+    Console.WriteLine(new Pbkdf2PasswordHasher().Hash(contrasena));
+    return;
+}
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Controladores y JSON (enums como texto: "DUENO", "ADMIN", "CHEF")
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+
+// Seguridad
+// En desarrollo, si no se configuró una clave (user-secrets o variable Jwt__Clave), se genera una aleatoria
+// al arrancar: no hay secretos en el repo y los tokens dejan de valer al reiniciar la API.
+// En producción la clave es obligatoria (variable de entorno Jwt__Clave) o la API no arranca.
+if (builder.Environment.IsDevelopment() && string.IsNullOrEmpty(builder.Configuration["Jwt:Clave"]))
+{
+    builder.Configuration["Jwt:Clave"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+}
+
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.Seccion))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+var jwt = builder.Configuration.GetSection(JwtOptions.Seccion).Get<JwtOptions>() ?? new JwtOptions();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Emisor,
+            ValidAudience = jwt.Audiencia,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Clave)),
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+            NameClaimType = "name",
+            ClockSkew = TimeSpan.FromSeconds(30),
+        };
+    });
+builder.Services.AddAuthorization();
+
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy(PoliticasRateLimit.Login, contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+builder.Services.AddSingleton<ITokenService, JwtTokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+
+// Datos: hoy en memoria (usuarios de prueba desde configuración).
+// Al conectar SQL Server, reemplazar esta línea por la implementación con BD.
+builder.Services.Configure<List<UsuarioPruebaOptions>>(builder.Configuration.GetSection(UsuarioPruebaOptions.Seccion));
+builder.Services.AddSingleton<IEmpleadoRepository, EmpleadoRepositoryEnMemoria>();
+
+var app = builder.Build();
+
+// Valida la configuración de usuarios de prueba al arrancar, no en el primer login.
+app.Services.GetRequiredService<IEmpleadoRepository>();
+
+// Errores no controlados: respuesta ProblemDetails sin detalles internos.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+else
+{
+    app.UseHttpsRedirection();
+}
+
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
+
+/// <summary>Punto de entrada; parcial para poder usarlo en pruebas de integración.</summary>
+public partial class Program;
