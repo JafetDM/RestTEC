@@ -39,6 +39,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'restaurante/facturas/:idFactura',
+        title: 'Factura | RestTEC',
+        canActivate: [rolGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/restaurante/facturacion/factura/factura').then((m) => m.FacturaVista),
+      },
+      {
         path: 'cocina',
         title: 'Cocina | RestTEC',
         canActivate: [rolGuard('CHEF')],

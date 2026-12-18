@@ -51,6 +51,13 @@ describe('SeleccionFactura', () => {
     expect(botonGenerar().disabled).toBe(true);
   });
 
+  it('lista las facturas que ya tiene el pedido, con enlace a cada una', async () => {
+    await iniciar('1038');
+    const enlaces = Array.from(dom.querySelectorAll<HTMLAnchorElement>('.facturas a'));
+    expect(enlaces.map((a) => a.textContent?.trim())).toEqual(['Factura N.º 57']);
+    expect(enlaces[0].getAttribute('href')).toBe('/restaurante/facturas/300');
+  });
+
   it('el + y el − cambian la cantidad sin pasarse de lo pendiente y actualizan el total', async () => {
     await iniciar('1038');
     const mas = fila('Café chorreado').querySelector('[aria-label^="Agregar"]')!;
@@ -80,6 +87,12 @@ describe('SeleccionFactura', () => {
     await clic(botonGenerar());
 
     expect(dom.querySelector('.alert-success')?.textContent).toContain('N.º 58');
+    expect(dom.querySelector('.alert-success a')?.getAttribute('href')).toBe(
+      '/restaurante/facturas/301',
+    );
+    expect(
+      Array.from(dom.querySelectorAll('.facturas a')).map((a) => a.textContent?.trim()),
+    ).toEqual(['Factura N.º 58']);
     expect(fila('Sopa de albóndigas').textContent).toContain('de 1 pendiente');
     expect(fila('Sopa de mondongo').textContent).toContain('de 1 pendiente');
     expect(total()).toBe('₡0');

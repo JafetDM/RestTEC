@@ -1,0 +1,154 @@
+:host {
+  display: block;
+}
+
+.estado {
+  padding: 2rem 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--rt-papel);
+  color: var(--rt-tinta-suave);
+  text-align: center;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 28rem;
+  margin: 0 auto 1rem;
+}
+
+.volver {
+  display: inline-block;
+  color: var(--rt-culantro);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Factura con forma de tiquete de caja */
+.tiquete {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 2rem 1.75rem 1.5rem;
+  border-top: 6px solid var(--rt-culantro);
+  border-radius: 0.25rem;
+  background: var(--rt-papel);
+  box-shadow: 0 2px 10px rgba(26, 36, 32, 0.12);
+}
+
+.tiquete__encabezado {
+  margin-bottom: 1.25rem;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.tiquete__restaurante {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.tiquete__dato {
+  color: var(--rt-tinta-suave);
+  font-size: 0.9rem;
+}
+
+.tiquete__titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-top: 2px dashed var(--rt-tinta-suave);
+  border-bottom: 2px dashed var(--rt-tinta-suave);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tiquete__consecutivo {
+  font-size: 1.4rem;
+  letter-spacing: 0;
+}
+
+.tiquete__datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+
+  div:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  dt {
+    color: var(--rt-tinta-suave);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.tiquete__platos {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.4rem 0;
+    vertical-align: top;
+  }
+
+  td + td,
+  th + th {
+    padding-left: 0.75rem;
+  }
+
+  thead th {
+    border-bottom: 1px solid var(--rt-tinta-suave);
+    color: var(--rt-tinta-suave);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  tfoot tr {
+    border-top: 2px dashed var(--rt-tinta-suave);
+  }
+
+  tfoot th,
+  tfoot td {
+    padding-top: 0.75rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    text-align: right;
+  }
+}
+
+.tiquete__gracias {
+  margin: 1.5rem 0 0;
+  color: var(--rt-tinta-suave);
+  text-align: center;
+}
+
+@media print {
+  .tiquete {
+    box-shadow: none;
+    border-top-color: #000;
+  }
+}

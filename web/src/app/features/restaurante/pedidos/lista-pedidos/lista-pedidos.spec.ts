@@ -22,6 +22,14 @@ class PedidosApiFalsa extends PedidosApi {
   override generarFactura(): Observable<Factura> {
     throw new Error('No se usa en esta vista');
   }
+
+  override factura(): Observable<Factura> {
+    throw new Error('No se usa en esta vista');
+  }
+
+  override facturasDelPedido(): Observable<Factura[]> {
+    throw new Error('No se usa en esta vista');
+  }
 }
 
 describe('ListaPedidos', () => {

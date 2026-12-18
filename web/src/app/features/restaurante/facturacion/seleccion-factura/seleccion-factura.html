@@ -22,9 +22,14 @@
   </header>
 
   @if (ultimaFactura(); as f) {
-    <div class="alert alert-success" role="status">
-      Se generó la factura <strong>N.º {{ f.consecutivo }}</strong> por
-      <strong>{{ colones(f.montoTotal) }}</strong>.
+    <div class="alert alert-success d-flex flex-wrap align-items-center gap-3" role="status">
+      <span>
+        Se generó la factura <strong>N.º {{ f.consecutivo }}</strong> por
+        <strong>{{ colones(f.montoTotal) }}</strong>.
+      </span>
+      <a class="btn btn-sm btn-success" [routerLink]="['/restaurante/facturas', f.idFactura]"
+        >Ver factura</a
+      >
     </div>
   }
 
@@ -157,5 +162,23 @@
         }
       </button>
     </div>
+  }
+
+  @if (facturas().length > 0) {
+    <section class="facturas" aria-labelledby="facturas-titulo">
+      <h2 id="facturas-titulo">Facturas de este pedido</h2>
+      <ul>
+        @for (f of facturas(); track f.idFactura) {
+          <li>
+            <a [routerLink]="['/restaurante/facturas', f.idFactura]"
+              >Factura N.º {{ f.consecutivo }}</a
+            >
+            <span class="detalle-linea">
+              {{ hora(f.fechaHora) }} · {{ colones(f.montoTotal) }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
   }
 }

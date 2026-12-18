@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ErrorPedidos, PedidosApi } from '../../pedidos/pedidos-api';
 import { Factura, PedidoActivo, PlatoPedido } from '../../pedidos/pedidos.models';
@@ -30,6 +31,8 @@ export class SeleccionFactura {
   protected readonly generando = signal(false);
   protected readonly errorFactura = signal<string | null>(null);
   protected readonly ultimaFactura = signal<Factura | null>(null);
+  /** Facturas que ya se generaron para este pedido. */
+  protected readonly facturas = signal<Factura[]>([]);
 
   protected readonly unidadesElegidas = computed(() =>
     Object.values(this.seleccion()).reduce((suma, cantidad) => suma + cantidad, 0),
@@ -66,12 +69,15 @@ export class SeleccionFactura {
     }
     this.cargando.set(true);
     this.errorCarga.set(null);
-    this.api
-      .pedido(this.idPedido)
+    forkJoin({
+      pedido: this.api.pedido(this.idPedido),
+      facturas: this.api.facturasDelPedido(this.idPedido),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (pedido) => {
+        next: ({ pedido, facturas }) => {
           this.pedido.set(pedido);
+          this.facturas.set(facturas);
           this.seleccion.set({});
           this.cargando.set(false);
         },

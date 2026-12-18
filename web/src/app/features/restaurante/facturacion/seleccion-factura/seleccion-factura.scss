@@ -129,3 +129,35 @@
   font-size: 1.75rem;
   font-weight: 800;
 }
+
+.facturas {
+  margin-top: 2rem;
+
+  h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(26, 36, 32, 0.1);
+  }
+
+  a {
+    color: var(--rt-culantro);
+    font-weight: 600;
+  }
+}
+
+.detalle-linea {
+  color: var(--rt-tinta-suave);
+}

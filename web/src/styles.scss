@@ -65,3 +65,20 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Impresión (factura): solo se imprime el contenido, sin la barra ni los botones */
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .barra,
+  .no-imprimir {
+    display: none !important;
+  }
+
+  .contenido {
+    max-width: none;
+    padding: 0;
+  }
+}
