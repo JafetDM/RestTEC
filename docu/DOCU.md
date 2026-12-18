@@ -38,6 +38,8 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-27 | 2026-12-18 | Estados de pedido en código: `NO_REALIZADO`, `EN_PREPARACION`, `LISTO`, `ENTREGADO`. En pantalla: Pendiente, En preparación, Listo, Entregado. | Mismo criterio que los roles (D-08), sin tildes en los códigos. |
 | D-28 | 2026-12-18 | Un pedido es **activo** mientras tenga platos sin facturar. La lista se ordena por `Fecha_hora` ascendente y, si dos pedidos empatan, por `Id_pedido`. | Requisito del enunciado: pedidos activos ordenados del primero al último solicitado. |
 | D-29 | 2026-12-18 | La hora y los montos se formatean con funciones propias (`horaPedido`, `formatoColones`) en lugar de `DatePipe`. | `DatePipe` subía el paquete inicial de 486 kB a 508 kB y superaba el presupuesto. |
+| D-30 | 2026-12-18 | Solo se pueden facturar pedidos en estado **Entregado**. La lista de pedidos muestra el botón Facturar únicamente en esos pedidos. | El enunciado dice que se factura "una vez el cliente haya terminado de consumir". Si el equipo decide otra regla, se cambia en `validarSeleccion` (`pedidos-api.ts`) y en la lista. |
+| D-31 | 2026-12-18 | La facturación parcial se maneja por **unidades**: de cada plato se eligen cuántas unidades entran en la factura (entre 0 y lo pendiente). Lo facturado se acumula en `cantidadFacturada` y un pedido deja de estar activo cuando ya no tiene unidades pendientes. | Permite dividir la cuenta de una mesa (por ejemplo, 2 de 4 cafés). Las reglas están en `validarSeleccion` y la API del Sprint 2 debe validar lo mismo. |
 
 ## 2. Entorno de desarrollo
 
@@ -53,7 +55,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa: login, sesión y navegación por rol. US07 (AB#81) en progreso: lista de pedidos activos con datos de prueba (AB#82). 70 pruebas unitarias. |
+| Web (Angular) | `web/` | US03 (AB#61) completa: login, sesión y navegación por rol. US07 (AB#81) en progreso: lista de pedidos activos (AB#82) y selección de platos a facturar (AB#83) con datos de prueba. 86 pruebas unitarias. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -75,12 +77,14 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| AB#82 | Maquetar la lista de pedidos activos | Hecho (pendiente de revisión) |
-| AB#83 | Crear la selección de platos a facturar | Pendiente |
+| AB#82 | Maquetar la lista de pedidos activos | Hecho |
+| AB#83 | Crear la selección de platos a facturar | Hecho (pendiente de revisión) |
 | AB#84 | Maquetar la factura | Pendiente |
 | AB#85 | Cargar datos de prueba en las vistas | Pendiente |
 
 **AB#82** (`web/src/app/features/restaurante/pedidos/`): al entrar a `/restaurante` el administrador ve los pedidos activos con número, hora y tiempo transcurrido, mesa y comensales, cliente, chef (o "Sin asignar"), estado, platos y total. Si el pedido ya tiene una factura parcial, muestra cuánto falta por facturar. Tiene estados de carga, error con botón Reintentar y lista vacía. Pruebas en `pedidos.utils.spec.ts` (orden, totales, formato de hora y colones) y `lista-pedidos.spec.ts` (orden en pantalla, sin chef, pendiente por facturar, lista vacía, carga, error y reintento).
+
+**AB#83** (`web/src/app/features/restaurante/facturacion/seleccion-factura/`, ruta `/restaurante/pedidos/:idPedido/facturar`): muestra los platos del pedido con lo pedido, lo facturado y lo pendiente. Con los botones + y − (o escribiendo la cantidad) se elige cuántas unidades de cada plato van en la factura; el total se actualiza en vivo y nunca se puede pasar de lo pendiente. Tiene "Seleccionar todo lo pendiente" y "Limpiar". Al generar, muestra el consecutivo y el monto de la factura y descuenta lo facturado; lo demás queda para otra factura. Bloquea pedidos no entregados y evita facturas dobles deshabilitando el botón mientras se genera. Pruebas en `pedidos-api.spec.ts` (reglas de facturación parcial y consecutivo) y `seleccion-factura.spec.ts` (selección, límites, generación, errores y doble clic).
 
 ## 5. Cómo ejecutar
 
