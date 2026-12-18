@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { PedidosApi } from '../pedidos-api';
 import { PedidoActivo } from '../pedidos.models';
 import {
@@ -20,6 +21,7 @@ import {
  */
 @Component({
   selector: 'app-lista-pedidos',
+  imports: [RouterLink],
   templateUrl: './lista-pedidos.html',
   styleUrl: './lista-pedidos.scss',
 })

@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { PedidosApi, crearPedidosDePrueba } from '../pedidos-api';
-import { PedidoActivo } from '../pedidos.models';
+import { Factura, PedidoActivo } from '../pedidos.models';
 import { ListaPedidos } from './lista-pedidos';
 
 /** PedidosApi de pruebas: devuelve lo que se configure en `respuesta` y cuenta las llamadas. */
@@ -12,6 +13,14 @@ class PedidosApiFalsa extends PedidosApi {
   override pedidosActivos(): Observable<PedidoActivo[]> {
     this.llamadas++;
     return this.respuesta();
+  }
+
+  override pedido(): Observable<PedidoActivo> {
+    throw new Error('No se usa en esta vista');
+  }
+
+  override generarFactura(): Observable<Factura> {
+    throw new Error('No se usa en esta vista');
   }
 }
 
@@ -25,7 +34,7 @@ describe('ListaPedidos', () => {
     api.respuesta = respuesta;
     TestBed.configureTestingModule({
       imports: [ListaPedidos],
-      providers: [{ provide: PedidosApi, useValue: api }],
+      providers: [provideRouter([]), { provide: PedidosApi, useValue: api }],
     });
     fixture = TestBed.createComponent(ListaPedidos);
     dom = fixture.nativeElement as HTMLElement;
@@ -61,6 +70,16 @@ describe('ListaPedidos', () => {
       tr.textContent?.includes('#1038'),
     )!;
     expect(fila.textContent).toContain('Falta');
+  });
+
+  it('solo los pedidos entregados tienen el botón Facturar, con el enlace a su pedido', async () => {
+    await iniciar(() => of(crearPedidosDePrueba(Date.now())));
+    const enlaces = Array.from(dom.querySelectorAll<HTMLAnchorElement>('tbody a'));
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([
+      '/restaurante/pedidos/1038/facturar',
+      '/restaurante/pedidos/1040/facturar',
+    ]);
+    expect(textos('tbody .sin-entregar')).toContain('Sin entregar');
   });
 
   it('muestra un mensaje cuando no hay pedidos activos', async () => {

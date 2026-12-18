@@ -36,6 +36,7 @@
           <th scope="col">Estado</th>
           <th scope="col">Platos</th>
           <th scope="col" class="text-end">Total</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Acciones</span></th>
         </tr>
       </thead>
       <tbody>
@@ -80,6 +81,18 @@
               <span class="monto">{{ colones(total(pedido)) }}</span>
               @if (pendiente(pedido) < total(pedido)) {
                 <span class="detalle">Falta {{ colones(pendiente(pedido)) }}</span>
+              }
+            </td>
+            <td class="text-end">
+              @if (pedido.estado === 'ENTREGADO') {
+                <a
+                  class="btn btn-sm btn-primary"
+                  [routerLink]="['/restaurante/pedidos', pedido.idPedido, 'facturar']"
+                  [attr.aria-label]="'Facturar pedido ' + pedido.idPedido"
+                  >Facturar</a
+                >
+              } @else {
+                <span class="sin-entregar">Sin entregar</span>
               }
             </td>
           </tr>

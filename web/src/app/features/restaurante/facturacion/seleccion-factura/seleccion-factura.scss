@@ -1,0 +1,131 @@
+:host {
+  display: block;
+}
+
+.volver {
+  display: inline-block;
+  color: var(--rt-culantro);
+  margin-bottom: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.estado {
+  padding: 2rem 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--rt-papel);
+  color: var(--rt-tinta-suave);
+  text-align: center;
+}
+
+.encabezado h1 {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.datos,
+.instruccion {
+  color: var(--rt-tinta-suave);
+}
+
+.estado-pedido {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--rt-papel);
+
+  &[data-estado='ENTREGADO'] {
+    background: var(--rt-culantro);
+    color: var(--rt-papel);
+  }
+}
+
+.tabla {
+  border-radius: 0.75rem;
+  background: var(--rt-papel);
+  box-shadow: 0 1px 3px rgba(26, 36, 32, 0.08);
+}
+
+.table {
+  --bs-table-bg: transparent;
+
+  th,
+  td {
+    padding: 0.85rem 1rem;
+  }
+
+  thead th {
+    border-bottom: 2px solid var(--rt-culantro);
+    color: var(--rt-tinta-suave);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+}
+
+.plato {
+  font-weight: 600;
+}
+
+.sin-pendientes {
+  color: var(--rt-tinta-suave);
+}
+
+.cantidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  input {
+    width: 4rem;
+    text-align: center;
+  }
+}
+
+.detalle {
+  display: block;
+  color: var(--rt-tinta-suave);
+  font-size: 0.85rem;
+}
+
+.monto {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.acciones-seleccion .btn-link {
+  padding-left: 0;
+  margin-right: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+}
+
+.total__etiqueta {
+  color: var(--rt-tinta-suave);
+  font-size: 0.85rem;
+}
+
+.total__monto {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
