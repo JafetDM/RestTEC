@@ -83,4 +83,32 @@ describe('PedidosApiPrueba (facturación parcial)', () => {
     expect(e).toBeInstanceOf(ErrorPedidos);
     expect(e.message).toContain('#9999');
   });
+
+  it('la factura inicial N.º 57 cuadra con lo ya facturado del pedido 1038', async () => {
+    const [factura] = await firstValueFrom(api.facturasDelPedido(1038));
+    expect(factura.consecutivo).toBe(57);
+    expect(factura.lineas.map((l) => [l.nombre, l.cantidad])).toEqual([
+      ['Olla de carne', 2],
+      ['Café chorreado', 2],
+    ]);
+    expect(factura.montoTotal).toBe(12400);
+  });
+
+  it('una factura generada queda guardada con los datos del restaurante, la mesa y el cliente', async () => {
+    const generada = await firstValueFrom(api.generarFactura(1040, [{ idPlato: 6, cantidad: 1 }]));
+    const guardada = await firstValueFrom(api.factura(generada.idFactura));
+    expect(guardada).toEqual(generada);
+    expect(guardada.restaurante.nombre).toBe('RestTEC Cartago Centro');
+    expect(guardada.numeroMesa).toBe(5);
+    expect(guardada.cliente.nombre).toBe('José Pablo Arias Solís');
+    expect((await firstValueFrom(api.facturasDelPedido(1040))).map((f) => f.idFactura)).toEqual([
+      generada.idFactura,
+    ]);
+  });
+
+  it('avisa si la factura no existe', async () => {
+    const e = await error(firstValueFrom(api.factura(999)));
+    expect(e).toBeInstanceOf(ErrorPedidos);
+    expect(e.message).toContain('999');
+  });
 });

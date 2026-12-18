@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
-import { Factura, PedidoActivo, SeleccionPlato } from './pedidos.models';
+import { DatosRestaurante, Factura, PedidoActivo, SeleccionPlato } from './pedidos.models';
 import { pendientePorFacturar } from './pedidos.utils';
 
 /**
@@ -32,6 +32,12 @@ export abstract class PedidosApi {
    * Falla con ErrorPedidos si la selección no es válida.
    */
   abstract generarFactura(idPedido: number, seleccion: SeleccionPlato[]): Observable<Factura>;
+
+  /** Una factura del restaurante. Falla con ErrorPedidos si no existe. */
+  abstract factura(idFactura: number): Observable<Factura>;
+
+  /** Facturas que ya se generaron para un pedido, de la más antigua a la más reciente. */
+  abstract facturasDelPedido(idPedido: number): Observable<Factura[]>;
 }
 
 /**
@@ -42,6 +48,7 @@ export abstract class PedidosApi {
  */
 export class PedidosApiPrueba extends PedidosApi {
   private readonly pedidos = crearPedidosDePrueba(Date.now());
+  private readonly facturas = crearFacturasDePrueba(this.pedidos);
   private ultimoConsecutivo = 57;
   private ultimoIdFactura = 300;
 
@@ -71,16 +78,79 @@ export class PedidosApiPrueba extends PedidosApi {
       const factura: Factura = {
         idFactura: ++this.ultimoIdFactura,
         consecutivo: ++this.ultimoConsecutivo,
+        restaurante: RESTAURANTE_PRUEBA,
         idPedido,
+        numeroMesa: pedido.numeroMesa,
+        cliente: { ...pedido.cliente },
         fechaHora: new Date().toISOString(),
         lineas,
         montoTotal: lineas.reduce((suma, l) => suma + l.cantidad * l.precio, 0),
       };
-      return of(factura);
+      this.facturas.push(factura);
+      return of(copiarFactura(factura));
     } catch (error) {
       return throwError(() => error);
     }
   }
+
+  override factura(idFactura: number): Observable<Factura> {
+    const factura = this.facturas.find((f) => f.idFactura === idFactura);
+    return factura
+      ? of(copiarFactura(factura))
+      : throwError(
+          () => new ErrorPedidos(`No existe la factura ${idFactura} en este restaurante.`),
+        );
+  }
+
+  override facturasDelPedido(idPedido: number): Observable<Factura[]> {
+    return of(this.facturas.filter((f) => f.idPedido === idPedido).map(copiarFactura));
+  }
+}
+
+/** Restaurante del administrador de prueba (restaurante 1). */
+export const RESTAURANTE_PRUEBA: DatosRestaurante = {
+  idRestaurante: 1,
+  nombre: 'RestTEC Cartago Centro',
+  ubicacion: 'Cartago, Cartago, Oriental',
+  telefono: '2551-0000',
+};
+
+/**
+ * Facturas que ya existían al cargar los datos de prueba, para que cuadren con lo facturado:
+ * en el pedido 1038 ya se cobraron las 2 ollas de carne y 2 de los 4 cafés (factura N.º 57).
+ */
+function crearFacturasDePrueba(pedidos: PedidoActivo[]): Factura[] {
+  const pedido = pedidos.find((p) => p.idPedido === 1038)!;
+  const lineas = pedido.platos
+    .filter((p) => p.cantidadFacturada > 0)
+    .map((p) => ({
+      idPlato: p.idPlato,
+      nombre: p.nombre,
+      cantidad: p.cantidadFacturada,
+      precio: p.precio,
+    }));
+  return [
+    {
+      idFactura: 300,
+      consecutivo: 57,
+      restaurante: RESTAURANTE_PRUEBA,
+      idPedido: pedido.idPedido,
+      numeroMesa: pedido.numeroMesa,
+      cliente: { ...pedido.cliente },
+      fechaHora: new Date(Date.parse(pedido.fechaHora) + 50 * 60_000).toISOString(),
+      lineas,
+      montoTotal: lineas.reduce((suma, l) => suma + l.cantidad * l.precio, 0),
+    },
+  ];
+}
+
+function copiarFactura(factura: Factura): Factura {
+  return {
+    ...factura,
+    restaurante: { ...factura.restaurante },
+    cliente: { ...factura.cliente },
+    lineas: factura.lineas.map((l) => ({ ...l })),
+  };
 }
 
 /**

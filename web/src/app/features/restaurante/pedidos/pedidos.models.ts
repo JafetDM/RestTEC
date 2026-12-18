@@ -50,12 +50,24 @@ export interface LineaFactura {
   precio: number;
 }
 
+/** Datos del restaurante que aparecen en el encabezado de la factura. */
+export interface DatosRestaurante {
+  idRestaurante: number;
+  nombre: string;
+  /** Provincia, cantón y distrito. */
+  ubicacion: string;
+  telefono: string;
+}
+
 /** Factura generada para un pedido. Un pedido puede tener varias (facturación parcial). */
 export interface Factura {
   idFactura: number;
   /** Consecutivo propio del restaurante (no es global). */
   consecutivo: number;
+  restaurante: DatosRestaurante;
   idPedido: number;
+  numeroMesa: number;
+  cliente: { cedula: string; nombre: string };
   /** Fecha y hora de emisión (ISO 8601). */
   fechaHora: string;
   lineas: LineaFactura[];
