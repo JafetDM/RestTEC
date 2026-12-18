@@ -34,3 +34,31 @@ export interface PedidoActivo {
   estado: EstadoPedido;
   platos: PlatoPedido[];
 }
+
+/** Unidades de un plato que se incluyen en una factura (lo que elige el administrador). */
+export interface SeleccionPlato {
+  idPlato: number;
+  cantidad: number;
+}
+
+/** Línea de una factura (relación DETALLA). */
+export interface LineaFactura {
+  idPlato: number;
+  nombre: string;
+  cantidad: number;
+  /** Precio unitario del plato al momento de facturar, en colones. */
+  precio: number;
+}
+
+/** Factura generada para un pedido. Un pedido puede tener varias (facturación parcial). */
+export interface Factura {
+  idFactura: number;
+  /** Consecutivo propio del restaurante (no es global). */
+  consecutivo: number;
+  idPedido: number;
+  /** Fecha y hora de emisión (ISO 8601). */
+  fechaHora: string;
+  lineas: LineaFactura[];
+  /** Monto_total = Σ (cantidad × precio) de las líneas. */
+  montoTotal: number;
+}

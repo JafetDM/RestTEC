@@ -1,6 +1,15 @@
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { PedidoActivo } from './pedidos.models';
+import { Observable, of, throwError } from 'rxjs';
+import { Factura, PedidoActivo, SeleccionPlato } from './pedidos.models';
+import { pendientePorFacturar } from './pedidos.utils';
+
+/**
+ * Error de negocio con un mensaje que se puede mostrar tal cual al usuario
+ * (por ejemplo, intentar facturar más unidades de las pendientes).
+ */
+export class ErrorPedidos extends Error {
+  override readonly name = 'ErrorPedidos';
+}
 
 /**
  * Puerto de acceso a los pedidos del restaurante del administrador autenticado.
@@ -13,17 +22,105 @@ import { PedidoActivo } from './pedidos.models';
 export abstract class PedidosApi {
   /** Pedidos activos del restaurante (con platos sin facturar), en cualquier orden. */
   abstract pedidosActivos(): Observable<PedidoActivo[]>;
+
+  /** Un pedido del restaurante. Falla con ErrorPedidos si no existe. */
+  abstract pedido(idPedido: number): Observable<PedidoActivo>;
+
+  /**
+   * Genera una factura con las unidades seleccionadas de cada plato.
+   * Los platos que no se incluyan quedan pendientes para otra factura.
+   * Falla con ErrorPedidos si la selección no es válida.
+   */
+  abstract generarFactura(idPedido: number, seleccion: SeleccionPlato[]): Observable<Factura>;
 }
 
 /**
  * Implementación con datos de prueba en memoria (Sprint 1: vistas con datos de prueba).
- * Las horas se calculan a partir del momento actual para que "hace X min" se vea realista.
+ * Guarda el estado mientras la página esté abierta: lo facturado se descuenta y el consecutivo avanza.
+ * Las horas se calculan a partir del momento en que se crea, para que "hace X min" se vea realista.
  * Los pedidos vienen desordenados a propósito: ordenar es trabajo de la vista.
  */
 export class PedidosApiPrueba extends PedidosApi {
+  private readonly pedidos = crearPedidosDePrueba(Date.now());
+  private ultimoConsecutivo = 57;
+  private ultimoIdFactura = 300;
+
   override pedidosActivos(): Observable<PedidoActivo[]> {
-    return of(crearPedidosDePrueba(Date.now()));
+    return of(this.pedidos.filter((p) => pendientePorFacturar(p) > 0).map(copiar));
   }
+
+  override pedido(idPedido: number): Observable<PedidoActivo> {
+    const pedido = this.pedidos.find((p) => p.idPedido === idPedido);
+    return pedido
+      ? of(copiar(pedido))
+      : throwError(() => new ErrorPedidos(`No existe el pedido #${idPedido} en este restaurante.`));
+  }
+
+  override generarFactura(idPedido: number, seleccion: SeleccionPlato[]): Observable<Factura> {
+    const pedido = this.pedidos.find((p) => p.idPedido === idPedido);
+    if (!pedido) {
+      return throwError(
+        () => new ErrorPedidos(`No existe el pedido #${idPedido} en este restaurante.`),
+      );
+    }
+    try {
+      const lineas = validarSeleccion(pedido, seleccion);
+      for (const linea of lineas) {
+        pedido.platos.find((p) => p.idPlato === linea.idPlato)!.cantidadFacturada += linea.cantidad;
+      }
+      const factura: Factura = {
+        idFactura: ++this.ultimoIdFactura,
+        consecutivo: ++this.ultimoConsecutivo,
+        idPedido,
+        fechaHora: new Date().toISOString(),
+        lineas,
+        montoTotal: lineas.reduce((suma, l) => suma + l.cantidad * l.precio, 0),
+      };
+      return of(factura);
+    } catch (error) {
+      return throwError(() => error);
+    }
+  }
+}
+
+/**
+ * Reglas para facturar (las mismas que deberá validar la API en el Sprint 2):
+ * el pedido debe estar Entregado, debe haber al menos una unidad y ninguna cantidad
+ * puede superar lo pendiente de ese plato. Devuelve las líneas de la factura.
+ */
+export function validarSeleccion(pedido: PedidoActivo, seleccion: SeleccionPlato[]) {
+  if (pedido.estado !== 'ENTREGADO') {
+    throw new ErrorPedidos('Solo se pueden facturar pedidos que ya se entregaron al cliente.');
+  }
+  const elegidos = seleccion.filter((s) => s.cantidad > 0);
+  if (elegidos.length === 0) {
+    throw new ErrorPedidos('Selecciona al menos un plato para la factura.');
+  }
+  return elegidos.map((s) => {
+    const plato = pedido.platos.find((p) => p.idPlato === s.idPlato);
+    if (!plato) {
+      throw new ErrorPedidos('Uno de los platos seleccionados no pertenece al pedido.');
+    }
+    const pendientes = plato.cantidad - plato.cantidadFacturada;
+    if (!Number.isInteger(s.cantidad) || s.cantidad > pendientes) {
+      throw new ErrorPedidos(`Solo quedan ${pendientes} de ${plato.nombre} por facturar.`);
+    }
+    return {
+      idPlato: plato.idPlato,
+      nombre: plato.nombre,
+      cantidad: s.cantidad,
+      precio: plato.precio,
+    };
+  });
+}
+
+/** Copia profunda para que la vista no modifique el estado guardado. */
+function copiar(pedido: PedidoActivo): PedidoActivo {
+  return {
+    ...pedido,
+    cliente: { ...pedido.cliente },
+    platos: pedido.platos.map((p) => ({ ...p })),
+  };
 }
 
 /** Fecha ISO de hace `minutos` minutos respecto a `ahora`. */
@@ -138,7 +235,7 @@ export function crearPedidosDePrueba(ahora: number): PedidoActivo[] {
       comensales: 3,
       cliente: { cedula: '1-0987-0654', nombre: 'José Pablo Arias Solís' },
       chef: 'Carlos Solano',
-      estado: 'LISTO',
+      estado: 'ENTREGADO',
       platos: [
         {
           idPlato: 6,
