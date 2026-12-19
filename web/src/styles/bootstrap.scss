@@ -1,0 +1,87 @@
+/*
+ * Bootstrap parcial de RestTEC Web (D-34 en docu/DOCU.md).
+ *
+ * Solo se compilan los módulos y utilidades de Bootstrap que usan las vistas,
+ * para que el paquete inicial quede dentro del presupuesto de angular.json.
+ *
+ * ¿Necesitas un componente o una utilidad de Bootstrap que no está aquí?
+ *   1. Componente (p. ej. card, modal, badge, nav): descomenta o agrega su @import abajo.
+ *   2. Utilidad (p. ej. mt-3, text-center, d-none): agrega su clave a la lista de $utilities.
+ *      Las claves están en node_modules/bootstrap/scss/_utilities.scss
+ *      (ojo: la clave no siempre es el nombre de la clase; `align-middle` es "align").
+ *   3. Ejecuta `npm run build` y revisa la vista.
+ * Si no lo agregas, la clase no falla: simplemente no tiene estilo.
+ *
+ * Bootstrap usa @import y funciones de Sass obsoletas; esos avisos se silencian en
+ * angular.json (stylePreprocessorOptions.sass.silenceDeprecations).
+ */
+
+// 1. Configuración (no genera CSS)
+@import 'bootstrap/scss/functions';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/variables-dark';
+@import 'bootstrap/scss/maps';
+@import 'bootstrap/scss/mixins';
+@import 'bootstrap/scss/utilities';
+
+// 2. Utilidades que usan las plantillas.
+//    Clave → clases de ejemplo:
+//    align → align-middle · display → d-flex · flex-wrap → flex-wrap
+//    align-items → align-items-center · gap → gap-3 · margin-bottom → mb-0 … mb-4
+//    margin-end → me-1, me-2 · padding-y → py-2 · text-align → text-end, text-center
+//    white-space → text-nowrap · width → w-100
+$utilities: map-get-multiple(
+  $utilities,
+  (
+    'align',
+    'display',
+    'flex-wrap',
+    'align-items',
+    'gap',
+    'margin-bottom',
+    'margin-end',
+    'padding-y',
+    'text-align',
+    'white-space',
+    'width'
+  )
+);
+
+// 3. Base y componentes que usan las vistas
+@import 'bootstrap/scss/root';
+@import 'bootstrap/scss/reboot';
+@import 'bootstrap/scss/type';
+@import 'bootstrap/scss/tables'; // table, table-responsive
+@import 'bootstrap/scss/forms'; // form-control, form-select, form-label, input-group, validación
+@import 'bootstrap/scss/buttons'; // btn, btn-primary, btn-outline-*, btn-link, btn-sm, btn-lg
+@import 'bootstrap/scss/alert'; // alert, alert-danger, alert-success, alert-warning, alert-info
+@import 'bootstrap/scss/spinners'; // spinner-border
+@import 'bootstrap/scss/helpers'; // visually-hidden
+
+// Disponibles pero no usados todavía (descomentar al necesitarlos):
+// @import 'bootstrap/scss/images';
+// @import 'bootstrap/scss/containers';
+// @import 'bootstrap/scss/grid';
+// @import 'bootstrap/scss/transitions';
+// @import 'bootstrap/scss/dropdown';
+// @import 'bootstrap/scss/button-group';
+// @import 'bootstrap/scss/nav';
+// @import 'bootstrap/scss/navbar';
+// @import 'bootstrap/scss/card';
+// @import 'bootstrap/scss/accordion';
+// @import 'bootstrap/scss/breadcrumb';
+// @import 'bootstrap/scss/pagination';
+// @import 'bootstrap/scss/badge';
+// @import 'bootstrap/scss/progress';
+// @import 'bootstrap/scss/list-group';
+// @import 'bootstrap/scss/close';
+// @import 'bootstrap/scss/toasts';
+// @import 'bootstrap/scss/modal';
+// @import 'bootstrap/scss/tooltip';
+// @import 'bootstrap/scss/popover';
+// @import 'bootstrap/scss/carousel';
+// @import 'bootstrap/scss/offcanvas';
+// @import 'bootstrap/scss/placeholders';
+
+// 4. Genera las clases de las utilidades elegidas en el paso 2
+@import 'bootstrap/scss/utilities/api';

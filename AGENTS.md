@@ -1,7 +1,7 @@
 # AGENTS.md — RestTEC
 
 Reglas fundamentales para cualquier agente (o persona) que trabaje en este repositorio.
-Fuentes de verdad: `docu/Proyecto2026.pdf` (enunciado) y `docu/Modelo conceptual RestTEC v3_copy.drawio` (modelo conceptual).
+Fuentes de verdad: `docu/Proyecto2026.pdf` (enunciado) y `docu/Modelo conceptual RestTEC v3.drawio` (modelo conceptual).
 Si algo aquí contradice el enunciado, **manda el enunciado**. Si el modelo conceptual cambia, actualizar este archivo.
 
 ---
@@ -32,6 +32,7 @@ Si algo aquí contradice el enunciado, **manda el enunciado**. Si el modelo conc
 
 Convenciones por capa:
 - **Angular:** componentes standalone, servicios para el acceso al API (`HttpClient`), guards por rol, formularios reactivos con validación.
+- **Angular, estilos y tamaño del paquete (obligatorio, D-34 y D-35):** Bootstrap se compila **parcial** desde `web/src/styles/bootstrap.scss`, solo con los componentes y utilidades que se usan. **Antes de usar una clase de Bootstrap nueva, leer `docu/DOCU.md` §10** y, si falta, agregarla en ese archivo; si no, la clase no tendrá estilo y no se verá ningún error. Toda vista nueva se carga bajo demanda (`loadComponent`). `npm run build` debe terminar sin avisos de presupuesto antes de abrir un PR.
 - **React Native:** componentes funcionales con hooks; capa de datos local (SQLite) separada de la UI; cola de sincronización para pedidos creados sin conexión.
 - **Tipos compartidos:** los DTOs del front deben reflejar los DTOs del API (mismos nombres y campos).
 - **C#/.NET:** controladores delgados, lógica en servicios, acceso a datos en repositorios o EF Core, DTOs separados de las entidades.
@@ -49,11 +50,13 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 ## 4. Modelo de datos (resumen del modelo conceptual v3)
 
 ### Entidades
-- **CLIENTE**: `Cédula` (PK), Nombre_completo (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, Dirección (Provincia, Cantón, Distrito), **Teléfonos (multivaluado)**, Correo, Contraseña.
-- **EMPLEADO**: `Id_empleado`, Nombre (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, Residencia (Provincia, Cantón, Distrito), Salario, **Rol** (`Dueño`, `Admin`, `Chef`), Correo (único), Contraseña, **Teléfonos (multivaluado)**.
-- **RESTAURANTE**: `Id_restaurante`, Nombre, Ubicación (Provincia, Cantón, Distrito), Capacidad, **Teléfonos (multivaluado)**.
+- **CLIENTE**: `Cédula` (PK), Nombre_completo (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, **Teléfonos (multivaluado)**, Correo, Contraseña. Su dirección es una UBICACIÓN.
+- **EMPLEADO**: `Id_empleado`, Nombre (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, Salario, **Rol** (`Dueño`, `Admin`, `Chef`), Correo (único), Contraseña, **Teléfonos (multivaluado)**. Su residencia es una UBICACIÓN.
+- **RESTAURANTE**: `Id_restaurante`, Nombre, Capacidad, **Teléfonos (multivaluado)**. Su ubicación es una UBICACIÓN.
 - **MESA** (*entidad débil* de RESTAURANTE): `Número` (llave parcial), Capacidad, Ocupado (derivado: la mesa tiene un pedido activo).
-- **PLATO**: `Id_plato`, Nombre, Descripción, Calorías, Tiempo_preparación, `Es_predeterminado`.
+- **UBICACIÓN**: `Id_ubicacion`. Combina una PROVINCIA, un CANTÓN y un DISTRITO.
+- **PROVINCIA**, **CANTÓN**, **DISTRITO** (catálogos): `Id_provincia` / `Id_canton` / `Id_distrito`, Nombre.
+- **PLATO**: `Id_plato`, Nombre, Descripción, Calorías, Tiempo_preparación, `Es_predeterminado`, **Cantidad (derivado)**.
 - **CATEGORÍA**: `Id_categoría`, Nombre.
 - **INGREDIENTE**: `Id_ingrediente`, Nombre.
 - **PEDIDO**: `Id_pedido`, Fecha_hora, Comensales, **Estado** (`No realizado`, `En preparacion`, `Listo`, `Entregado`).
@@ -66,21 +69,24 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 | TRABAJA_EN | EMPLEADO – RESTAURANTE | N:1 | asignar/desasignar |
 | GERENCIA | EMPLEADO(Admin) – RESTAURANTE | 1:1 | todo restaurante tiene gerente (total) |
 | TIENE | RESTAURANTE – MESA | 1:N | identificadora (MESA débil) |
+| TIENE (ubicación) | CLIENTE / EMPLEADO / RESTAURANTE – UBICACIÓN | N:1 | dirección del cliente, residencia del empleado, ubicación del restaurante |
+| TIENE (catálogos) | UBICACIÓN – PROVINCIA / CANTÓN / DISTRITO | N:1 | cada ubicación tiene una provincia, un cantón y un distrito |
 | OFRECE | RESTAURANTE – PLATO | M:N | **Costo, Precio** (= el menú del restaurante) |
 | PERTENECE | PLATO – CATEGORÍA | N:M | todo plato tiene ≥1 categoría |
-| CONTIENE | PLATO – INGREDIENTE | N:M | Cantidad; todo plato tiene ≥1 ingrediente |
+| CONTIENE | PLATO – INGREDIENTE | N:M | todo plato tiene ≥1 ingrediente |
 | REALIZA | CLIENTE – PEDIDO | 1:N | todo pedido tiene cliente |
 | OCUPA | PEDIDO – MESA | N:1 | todo pedido ocupa una mesa |
 | PREPARA | EMPLEADO(Chef) – PEDIDO | 1:N | parcial: puede no estar asignado |
 | INCLUYE | PEDIDO – PLATO | N:M | Cantidad, Tiempo_estimado, Hora_estimada_fin (derivado), Completado |
 | GENERA | PEDIDO – FACTURA | 1:N | un pedido puede tener N facturas |
 | DETALLA | FACTURA – PLATO | N:M | Cantidad facturada |
-| EVALÚA | FEEDBACK – PEDIDO | 1:1 | |
+| RECIBE | FEEDBACK – PLATO | M:N | todo feedback califica al menos un plato (participación total de FEEDBACK) |
 
 ### Reglas derivadas
 - `Monto_total = Σ (DETALLA.Cantidad × OFRECE.Precio)` del restaurante del pedido (FACTURA → PEDIDO → MESA → RESTAURANTE). Sin impuestos ni servicio.
+- `PLATO.Cantidad` (derivado) = número de ingredientes del plato (filas de CONTIENE).
 - `Hora_estimada_fin = PEDIDO.Fecha_hora + INCLUYE.Tiempo_estimado`.
-- `Tiempo_estimado` se calcula **al generar el pedido** según cantidad de ingredientes del plato y carga de pedidos asignados al chef.
+- `INCLUYE.Tiempo_estimado` (derivado) se calcula **al generar el pedido** a partir de los tiempos de preparación de los platos (nota del modelo), considerando la cantidad de ingredientes del plato y la carga de pedidos asignados al chef (enunciado).
 - `Consecutivo` de factura es **por restaurante** (no global).
 - La suma de cantidades facturadas de un plato en un pedido nunca debe exceder lo pedido en INCLUYE.
 
@@ -88,15 +94,15 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 
 - **Login**: todos los usuarios usan **correo** como usuario. Contraseñas **nunca en texto plano**: guardar hash con sal (p. ej. BCrypt/PBKDF2). No devolver hashes por el API.
 - Todo usuario (cliente o empleado) debe tener **al menos un teléfono**.
-- Provincia/Cantón/Distrito siempre **seleccionables desde lista** (catálogo), nunca texto libre.
-- **Platos predeterminados no eliminables** (`Es_predeterminado = true`): Arroz con Pollo, Sopa de albóndigas, Gallo pinto, Casado, Olla de carne, Sopa de Mondongo. Validar en API **y** en BD.
+- Provincia/Cantón/Distrito siempre **seleccionables desde lista** (catálogos PROVINCIA, CANTÓN, DISTRITO), nunca texto libre. El cantón se filtra por provincia y el distrito por cantón.
+- **Platos predeterminados no eliminables del catálogo** (`Es_predeterminado = true`): Arroz con Pollo, Sopa de albóndigas, Gallo pinto, Casado, Olla de carne, Sopa de Mondongo. **Sí se pueden quitar del menú** de un restaurante (OFRECE) y volver a agregar (D-31). Validar en la web, en la API **y en la BD con un trigger** sobre `PLATO` (SQL Server y PostgreSQL); ver `docu/DOCU.md` §11, pendiente para el Sprint 2.
 - **Categorías por defecto** (seed): desayunos, almuerzos, cenas, ensaladas, postres, café, cerveza, vino, licor, panadería, aperitivos.
 - Mesas se gestionan siempre en el contexto de un restaurante seleccionado.
 - Menú = platos generales asignados a un restaurante con su costo y precio propios.
 - **Facturación parcial**: un pedido puede dividirse en N facturas seleccionando platos; los pendientes quedan para otra factura.
 - **Chef**: ve pedidos activos de su restaurante agrupados por chef + no asignados; toma pedidos; un plato solo se marca `Completado` cuando el chef lo confirma (aunque el tiempo ya haya pasado).
 - **Cliente**: % de avance por plato = tiempo transcurrido / tiempo estimado (tope 100 % hasta confirmación del chef).
-- **Feedback** solo sobre pedidos **entregados**, guarda usuario, fecha/hora, estrellas 1–5 y comentario.
+- **Feedback** solo sobre pedidos **entregados**; califica los platos recibidos (RECIBE) y guarda usuario, fecha/hora, estrellas 1–5 y comentario. Es la base del reporte "Top 10 platos con mejor feedback".
 - Admin de restaurante ve por defecto pedidos activos ordenados del más antiguo al más reciente.
 - **Reportes (PDF)**: Top 10 platos más vendidos, Top 10 platos con más ganancia (precio − costo), Top 10 platos con mejor feedback, Top 10 clientes con más órdenes.
 
@@ -134,6 +140,7 @@ Mantener actualizados en `docu/`:
 
 ## 10. Al trabajar como agente
 
+- Leer `docu/DOCU.md` (decisiones de diseño y estado) antes de cambiar la web, la API o la configuración compartida (`angular.json`, `styles`, `app.routes.ts`).
 - Leer el enunciado y el modelo antes de cambiar el esquema; no inventar entidades ni atributos que no estén en el modelo sin señalarlo.
 - Cualquier cambio de esquema debe reflejarse en: script SQL Server, script PostgreSQL (Sprint 3), modelos del API, SQLite del móvil y, si aplica, el modelo conceptual/relacional.
 - Ante ambigüedad del enunciado, preguntar al equipo en lugar de asumir.
