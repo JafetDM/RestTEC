@@ -240,6 +240,6 @@ describe('VistaMenu', () => {
     const enlaces = [...dom.querySelectorAll('app-nav-restaurante a')].map((a) =>
       a.textContent!.trim(),
     );
-    expect(enlaces).toEqual(['Pedidos activos', 'Platos', 'Menú']);
+    expect(enlaces).toEqual(['Pedidos activos', 'Platos', 'Menú', 'Reportes']);
   });
 });
