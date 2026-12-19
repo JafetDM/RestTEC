@@ -1,6 +1,12 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
 import { NavRestaurante } from '../../nav-restaurante/nav-restaurante';
@@ -27,7 +33,8 @@ function monto(minimo: number) {
 /**
  * Menú del restaurante (US06, tarea AB#79): platos que ofrece el restaurante con su costo y precio
  * (relación OFRECE). Permite agregar platos del catálogo, cambiar costo y precio, y quitar platos.
- * Los 6 platos predeterminados siempre están en el menú y no se pueden quitar (D-31).
+ * Los platos predeterminados se pueden quitar del menú (y volver a agregar), pero no eliminar del
+ * catálogo de platos (D-31).
  */
 @Component({
   selector: 'app-vista-menu',
@@ -110,13 +117,18 @@ export class VistaMenu {
     }
     const { idPlato, costo, precio } = this.formAgregar.getRawValue();
     const plato = this.disponibles().find((p) => p.idPlato === idPlato);
-    this.ejecutar(0, this.api.agregar(idPlato ?? 0, { costo: costo ?? 0, precio: precio ?? 0 }), (opcion) => {
-      this.opciones.update((lista) => [...lista, opcion]);
-      this.disponibles.update((lista) => lista.filter((p) => p.idPlato !== opcion.idPlato));
-      this.formAgregar.reset();
-      this.intentoAgregar.set(false);
-      return `Se agregó «${plato?.nombre ?? opcion.nombre}» al menú.`;
-    }, this.formAgregar);
+    this.ejecutar(
+      0,
+      this.api.agregar(idPlato ?? 0, { costo: costo ?? 0, precio: precio ?? 0 }),
+      (opcion) => {
+        this.opciones.update((lista) => [...lista, opcion]);
+        this.disponibles.update((lista) => lista.filter((p) => p.idPlato !== opcion.idPlato));
+        this.formAgregar.reset();
+        this.intentoAgregar.set(false);
+        return `Se agregó «${plato?.nombre ?? opcion.nombre}» al menú.`;
+      },
+      this.formAgregar,
+    );
   }
 
   protected empezarEdicion(opcion: OpcionMenu): void {
@@ -139,17 +151,21 @@ export class VistaMenu {
     }
     const { costo, precio } = this.formEditar.getRawValue();
     const montos: MontosMenu = { costo: costo ?? 0, precio: precio ?? 0 };
-    this.ejecutar(opcion.idPlato, this.api.actualizar(opcion.idPlato, montos), (actualizada) => {
-      this.opciones.update((lista) => lista.map((o) => (o.idPlato === actualizada.idPlato ? actualizada : o)));
-      this.editando.set(null);
-      return `Se actualizó el costo y el precio de «${actualizada.nombre}».`;
-    }, this.formEditar);
+    this.ejecutar(
+      opcion.idPlato,
+      this.api.actualizar(opcion.idPlato, montos),
+      (actualizada) => {
+        this.opciones.update((lista) =>
+          lista.map((o) => (o.idPlato === actualizada.idPlato ? actualizada : o)),
+        );
+        this.editando.set(null);
+        return `Se actualizó el costo y el precio de «${actualizada.nombre}».`;
+      },
+      this.formEditar,
+    );
   }
 
   protected pedirConfirmacion(opcion: OpcionMenu): void {
-    if (opcion.esPredeterminado) {
-      return;
-    }
     this.aviso.set(null);
     this.editando.set(null);
     this.confirmando.set(opcion.idPlato);
@@ -196,7 +212,10 @@ export class VistaMenu {
         this.confirmando.set(null);
         this.aviso.set({
           tipo: 'error',
-          texto: err instanceof ErrorMenu ? err.message : 'No se pudo actualizar el menú. Intenta de nuevo.',
+          texto:
+            err instanceof ErrorMenu
+              ? err.message
+              : 'No se pudo actualizar el menú. Intenta de nuevo.',
         });
       },
     });

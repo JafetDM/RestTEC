@@ -24,11 +24,14 @@ describe('VistaMenu', () => {
   }
 
   const fila = (id: number) => dom.querySelector<HTMLTableRowElement>(`tr[data-plato="${id}"]`);
-  const celdas = (id: number) => [...fila(id)!.querySelectorAll('td')].map((td) => td.textContent!.trim());
+  const celdas = (id: number) =>
+    [...fila(id)!.querySelectorAll('td')].map((td) => td.textContent!.trim());
   const soloDigitos = (t: string) => t.replace(/[^\d-]/g, '');
   const texto = (sel: string) => dom.querySelector(sel)?.textContent?.trim() ?? null;
   const boton = (raiz: ParentNode, txt: string) =>
-    [...raiz.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === txt);
+    [...raiz.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.textContent!.trim() === txt,
+    );
 
   async function clic(b: HTMLElement | undefined | null): Promise<void> {
     b!.click();
@@ -57,21 +60,39 @@ describe('VistaMenu', () => {
     const [plato, , costo, precio, ganancia] = celdas(1);
     expect(plato).toContain('Arroz con Pollo');
     expect(plato).toContain('Predeterminado');
-    expect([soloDigitos(costo), soloDigitos(precio), soloDigitos(ganancia)]).toEqual(['1800', '4200', '2400']);
+    expect([soloDigitos(costo), soloDigitos(precio), soloDigitos(ganancia)]).toEqual([
+      '1800',
+      '4200',
+      '2400',
+    ]);
     const nombres = [...dom.querySelectorAll('.plato__nombre')].map((n) => n.textContent!.trim());
     expect(nombres.slice(6)).toEqual(['Café chorreado', 'Chifrijo']);
   });
 
-  it('los predeterminados no tienen Quitar; los propios sí', async () => {
+  it('todos los platos del menú se pueden quitar, también los predeterminados (D-31)', async () => {
     await iniciar();
-    expect(boton(fila(3)!, 'Quitar')).toBeUndefined();
-    expect(fila(3)!.textContent).toContain('No se puede quitar');
+    expect(boton(fila(3)!, 'Quitar')).toBeDefined();
     expect(boton(fila(8)!, 'Quitar')).toBeDefined();
+    expect(dom.textContent).not.toContain('No se puede quitar');
+  });
+
+  it('quitar un predeterminado lo deja disponible para volver a agregarlo', async () => {
+    await iniciar();
+    await clic(boton(fila(3)!, 'Quitar'));
+    await clic(boton(fila(3)!, 'Quitar'));
+    expect(fila(3)).toBeNull();
+    expect(texto('[role=status].alert')).toBe('Se quitó «Gallo pinto» del menú.');
+    const opciones = [...dom.querySelectorAll('#agregar-plato option')].map((o) =>
+      o.textContent!.trim(),
+    );
+    expect(opciones).toContain('Gallo pinto');
   });
 
   it('el selector para agregar solo ofrece platos que no están en el menú', async () => {
     await iniciar();
-    const opciones = [...dom.querySelectorAll('#agregar-plato option')].map((o) => o.textContent!.trim());
+    const opciones = [...dom.querySelectorAll('#agregar-plato option')].map((o) =>
+      o.textContent!.trim(),
+    );
     expect(opciones).toEqual(['Elige un plato', 'Ensalada de palmito', 'Tres leches']);
   });
 
@@ -94,7 +115,9 @@ describe('VistaMenu', () => {
     expect(fila(7)).not.toBeNull();
     expect(texto('[role=status].alert')).toBe('Se agregó «Ensalada de palmito» al menú.');
     expect(texto('.encabezado__resumen')).toBe('9 platos en el menú');
-    const opciones = [...dom.querySelectorAll('#agregar-plato option')].map((o) => o.textContent!.trim());
+    const opciones = [...dom.querySelectorAll('#agregar-plato option')].map((o) =>
+      o.textContent!.trim(),
+    );
     expect(opciones).not.toContain('Ensalada de palmito');
     expect(dom.querySelector<HTMLInputElement>('#agregar-costo')!.value).toBe('');
     expect(dom.querySelector('#agregar-plato-error')).toBeNull();
@@ -102,8 +125,12 @@ describe('VistaMenu', () => {
 
   it('cuando ya no quedan platos por agregar lo indica y ofrece crear uno', async () => {
     await iniciar((a) => vi.spyOn(a, 'platosDisponibles').mockReturnValue(of([])));
-    expect(texto('.agregar__vacio')).toContain('Todos los platos del catálogo ya están en el menú.');
-    expect(dom.querySelector('.agregar__vacio a')!.getAttribute('href')).toBe('/restaurante/platos/nuevo');
+    expect(texto('.agregar__vacio')).toContain(
+      'Todos los platos del catálogo ya están en el menú.',
+    );
+    expect(dom.querySelector('.agregar__vacio a')!.getAttribute('href')).toBe(
+      '/restaurante/platos/nuevo',
+    );
   });
 
   it('edita el costo y el precio en la misma fila', async () => {
@@ -114,8 +141,14 @@ describe('VistaMenu', () => {
     await escribir('#editar-precio', '3500');
     await clic(boton(fila(3)!, 'Guardar'));
     const [, , costo, precio, ganancia] = celdas(3);
-    expect([soloDigitos(costo), soloDigitos(precio), soloDigitos(ganancia)]).toEqual(['1300', '3500', '2200']);
-    expect(texto('[role=status].alert')).toBe('Se actualizó el costo y el precio de «Gallo pinto».');
+    expect([soloDigitos(costo), soloDigitos(precio), soloDigitos(ganancia)]).toEqual([
+      '1300',
+      '3500',
+      '2200',
+    ]);
+    expect(texto('[role=status].alert')).toBe(
+      'Se actualizó el costo y el precio de «Gallo pinto».',
+    );
   });
 
   it('la edición valida los montos y Cancelar no guarda', async () => {
@@ -150,13 +183,19 @@ describe('VistaMenu', () => {
     await clic(boton(fila(8)!, 'Quitar'));
     expect(fila(8)).toBeNull();
     expect(texto('[role=status].alert')).toBe('Se quitó «Chifrijo» del menú.');
-    const opciones = [...dom.querySelectorAll('#agregar-plato option')].map((o) => o.textContent!.trim());
+    const opciones = [...dom.querySelectorAll('#agregar-plato option')].map((o) =>
+      o.textContent!.trim(),
+    );
     expect(opciones).toContain('Chifrijo');
   });
 
   it('muestra el error de negocio de la API sin perder datos', async () => {
     await iniciar((a) =>
-      vi.spyOn(a, 'quitar').mockReturnValue(throwError(() => new ErrorMenu('Ese plato ya no existe. Actualiza la página.'))),
+      vi
+        .spyOn(a, 'quitar')
+        .mockReturnValue(
+          throwError(() => new ErrorMenu('Ese plato ya no existe. Actualiza la página.')),
+        ),
     );
     await clic(boton(fila(8)!, 'Quitar'));
     await clic(boton(fila(8)!, 'Quitar'));
@@ -165,7 +204,9 @@ describe('VistaMenu', () => {
   });
 
   it('un error inesperado muestra un mensaje genérico', async () => {
-    await iniciar((a) => vi.spyOn(a, 'actualizar').mockReturnValue(throwError(() => new TypeError('x'))));
+    await iniciar((a) =>
+      vi.spyOn(a, 'actualizar').mockReturnValue(throwError(() => new TypeError('x'))),
+    );
     await clic(boton(fila(8)!, 'Editar'));
     await clic(boton(fila(8)!, 'Guardar'));
     expect(texto('[role=alert]')).toBe('No se pudo actualizar el menú. Intenta de nuevo.');
@@ -185,7 +226,9 @@ describe('VistaMenu', () => {
   it('si falla la carga muestra el error y permite reintentar', async () => {
     let intentos = 0;
     await iniciar((a) =>
-      vi.spyOn(a, 'menu').mockImplementation(() => (++intentos === 1 ? throwError(() => new Error('red')) : of([]))),
+      vi
+        .spyOn(a, 'menu')
+        .mockImplementation(() => (++intentos === 1 ? throwError(() => new Error('red')) : of([]))),
     );
     expect(texto('[role=alert]')).toContain('No se pudo cargar el menú');
     await clic(boton(dom, 'Volver a cargar'));
@@ -194,7 +237,9 @@ describe('VistaMenu', () => {
 
   it('la navegación del restaurante incluye Menú', async () => {
     await iniciar();
-    const enlaces = [...dom.querySelectorAll('app-nav-restaurante a')].map((a) => a.textContent!.trim());
+    const enlaces = [...dom.querySelectorAll('app-nav-restaurante a')].map((a) =>
+      a.textContent!.trim(),
+    );
     expect(enlaces).toEqual(['Pedidos activos', 'Platos', 'Menú']);
   });
 });

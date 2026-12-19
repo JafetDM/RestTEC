@@ -31,7 +31,10 @@ export abstract class MenuApi {
   /** Cambia el costo y el precio de un plato del menú. */
   abstract actualizar(idPlato: number, montos: MontosMenu): Observable<OpcionMenu>;
 
-  /** Quita un plato del menú. Falla con ErrorMenu si es predeterminado (D-31). */
+  /**
+   * Quita un plato del menú. También los predeterminados: solo salen del menú de este restaurante,
+   * no del catálogo de platos (D-31).
+   */
   abstract quitar(idPlato: number): Observable<void>;
 }
 
@@ -58,19 +61,19 @@ export class MenuApiPrueba extends MenuApi {
   }
 
   override menu(): Observable<OpcionMenu[]> {
-    return this.platos.platos().pipe(
-      map((catalogo) => {
-        // Los predeterminados siempre forman parte del menú (D-31).
-        for (const plato of catalogo.filter((p) => p.esPredeterminado && !this.montos.has(p.idPlato))) {
-          this.montos.set(plato.idPlato, { costo: 0, precio: 0 });
-        }
-        return catalogo.filter((p) => this.montos.has(p.idPlato)).map((p) => this.opcion(p));
-      }),
-    );
+    return this.platos
+      .platos()
+      .pipe(
+        map((catalogo) =>
+          catalogo.filter((p) => this.montos.has(p.idPlato)).map((p) => this.opcion(p)),
+        ),
+      );
   }
 
   override platosDisponibles(): Observable<Plato[]> {
-    return this.platos.platos().pipe(map((catalogo) => catalogo.filter((p) => !this.montos.has(p.idPlato))));
+    return this.platos
+      .platos()
+      .pipe(map((catalogo) => catalogo.filter((p) => !this.montos.has(p.idPlato))));
   }
 
   override agregar(idPlato: number, montos: MontosMenu): Observable<OpcionMenu> {
@@ -94,10 +97,9 @@ export class MenuApiPrueba extends MenuApi {
   }
 
   override quitar(idPlato: number): Observable<void> {
+    // Los predeterminados también se pueden quitar del menú; lo que no se permite es eliminarlos
+    // del catálogo (PlatosApi.eliminar). D-31.
     return this.conPlato(idPlato, (plato) => {
-      if (plato.esPredeterminado) {
-        throw new ErrorMenu(`«${plato.nombre}» es un plato predeterminado y no se puede quitar del menú.`);
-      }
       if (!this.montos.delete(idPlato)) {
         throw new ErrorMenu(`«${plato.nombre}» no está en el menú.`);
       }
@@ -130,10 +132,10 @@ export class MenuApiPrueba extends MenuApi {
 }
 
 function validar(montos: MontosMenu): MontosMenu {
-  const valido = (n: number, minimo: number) => Number.isInteger(n) && n >= minimo && n <= MONTO_MAXIMO;
+  const valido = (n: number, minimo: number) =>
+    Number.isInteger(n) && n >= minimo && n <= MONTO_MAXIMO;
   if (!valido(montos.costo, 0) || !valido(montos.precio, 1)) {
     throw new ErrorMenu('El costo y el precio deben ser montos enteros válidos en colones.');
   }
   return { costo: montos.costo, precio: montos.precio };
 }
-

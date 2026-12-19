@@ -39,7 +39,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-28 | 2026-12-18 | `PlatosApi` sigue el mismo patrón que `AuthApi` y `PedidosApi`: abstracción con `PlatosApiPrueba` (datos en memoria) registrada con `useFactory`. La regla "los 6 predeterminados no se eliminan" se valida en la vista **y** en la API de prueba. | En el Sprint 2 solo se cambia la implementación por la que llama a la API C# .NET; la API real también deberá validar la regla. |
 | D-29 | 2026-12-18 | Los platos predeterminados **se pueden editar**, pero **su nombre no se puede cambiar** (campo bloqueado en el formulario y validado en `PlatosApiPrueba`). | El enunciado solo prohíbe eliminarlos; cambiarles el nombre equivaldría a quitarlos del menú. **Pendiente de confirmar con el equipo.** |
 | D-30 | 2026-12-18 | Crear y editar un plato usan el mismo formulario (`/restaurante/platos/nuevo` y `/restaurante/platos/:idPlato/editar`). Reglas: nombre único (sin importar tildes ni mayúsculas), calorías enteras de 0 a 5000, tiempo entero de 1 a 240 min, al menos una categoría y un ingrediente. Se validan en el formulario **y** en la API de prueba. | Participación total de PLATO en PERTENECE y CONTIENE; los límites numéricos evitan datos absurdos. La API C# .NET deberá aplicar las mismas reglas. |
-| D-31 | 2026-12-18 | Los 6 platos predeterminados **siempre están en el menú** de cada restaurante y **no se pueden quitar**; sí se les puede cambiar el costo y el precio. | El enunciado dice que esos platos "NO pueden ser eliminados del menú". **Pendiente de confirmar con el equipo.** |
+| D-31 | 2026-12-18 | **Revisada (2026-12-18, a pedido de Jafet):** los platos predeterminados **se pueden quitar del menú** de un restaurante (relación OFRECE) y volver a agregarse, pero **no se pueden eliminar del catálogo de platos** (entidad PLATO). Al quitarlos no vuelven solos al menú. ~~Antes: siempre estaban en el menú y no se podían quitar.~~ | Cada restaurante decide qué ofrece; el catálogo general conserva siempre los 6 platos. Se valida en la web (vista y API de prueba); en el Sprint 2 la BD lo refuerza con un trigger (sección 11). Interpretación del equipo: el "menú" del que el enunciado dice que esos platos "NO pueden ser eliminados" es el catálogo general de platos. |
 | D-32 | 2026-12-18 | El menú (relación OFRECE) tiene su propia abstracción `MenuApi` en `features/restaurante/menu/`. La implementación de prueba usa `PlatosApi` como catálogo, así los platos creados en el formulario quedan disponibles para el menú. El restaurante no se envía desde la web: lo determina la sesión (en el Sprint 2, el token). | Regla de seguridad de `AGENTS.md`: un administrador solo opera sobre su restaurante. |
 | D-33 | 2026-12-18 | Costo y precio en **colones enteros**: costo de ₡0 a ₡1 000 000 y precio de ₡1 a ₡1 000 000. Se permite un precio menor que el costo, pero la ganancia (precio − costo) se muestra en rojo. | Puede haber promociones; la ganancia es la base del reporte "Top 10 platos con más ganancia". |
 | D-34 | 2026-12-18 | **Bootstrap parcial**: se compila desde su SCSS solo con los componentes y utilidades que usan las vistas (`web/src/styles/bootstrap.scss`). Los avisos de deprecación de Sass de Bootstrap se silencian en `angular.json`. Reemplaza a D-13. Detalle y cómo agregar clases en la sección 10. | El paquete inicial pasaba el presupuesto (505 kB) y 234 kB eran CSS de Bootstrap que casi no se usaba. Con el parcial baja a 354 kB sin ningún cambio visual. |
@@ -59,7 +59,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. 155 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
+| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. 157 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -105,10 +105,10 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 **AB#79 en detalle** (`/restaurante/menu`, solo rol ADMIN):
 - Tabla del menú con categorías, costo, precio y ganancia por plato (en colones); predeterminados primero.
 - "Agregar plato al menú": elige un plato del catálogo que aún no esté en el menú y define su costo y precio. Si no quedan, ofrece crear un plato nuevo.
-- "Editar" cambia costo y precio en la misma fila; "Quitar" pide confirmación y devuelve el plato a los disponibles. Los predeterminados no se pueden quitar (D-31).
+- "Editar" cambia costo y precio en la misma fila; "Quitar" pide confirmación y devuelve el plato a los disponibles. También se pueden quitar los predeterminados: salen del menú del restaurante, pero siguen en el catálogo de platos, donde no se pueden eliminar (D-31).
 - Estados de carga, error con reintento, bloqueo mientras guarda y mensajes de error sin detalles técnicos.
 - La navegación de la sección agrega la pestaña "Menú".
-- Pruebas: `menu-api.spec.ts`, `menu.utils.spec.ts` y `vista-menu.spec.ts`. Total web: 155.
+- Pruebas: `menu-api.spec.ts`, `menu.utils.spec.ts` y `vista-menu.spec.ts`. Total web: 157.
 
 **Pendiente al integrar con US07 (Mathias):** la vista de pedidos activos (`features/restaurante/inicio.html`, que US07 reemplaza) debe incluir `<app-nav-restaurante />` arriba del título, para que desde `/restaurante` se pueda llegar a Platos y Menú. No se agregó en esta rama para no chocar con los cambios de US07 en ese archivo.
 
@@ -300,3 +300,18 @@ El resto del paquete inicial (`main.js`, 272 kB) es el propio Angular y su route
 
 - **Solo subir el límite del presupuesto:** esconde el problema y el aviso deja de servir.
 - **PurgeCSS u otra herramienta que borra CSS sin usar automáticamente:** con clases dinámicas (`[class.alert-success]`) puede borrar estilos que sí se usan y romper vistas sin avisar.
+
+## 11. Reglas que la BD debe reforzar con triggers (pendiente, Sprint 2)
+
+La web y las APIs de prueba ya validan estas reglas, pero la regla de `AGENTS.md` exige validarlas también **en la BD**. Se deben implementar al crear los scripts de SQL Server y repetir en PostgreSQL (Sprint 3).
+
+| Regla | Tabla | Trigger | Comportamiento esperado |
+|---|---|---|---|
+| Un plato predeterminado no se elimina del catálogo (D-31). | `PLATO` | SQL Server: `INSTEAD OF DELETE` (o `AFTER DELETE` con `THROW`, que revierte). PostgreSQL: `BEFORE DELETE ... FOR EACH ROW` que lanza `RAISE EXCEPTION`. | Si alguna fila borrada tiene `Es_predeterminado = 1`, se rechaza **todo** el `DELETE` con un error propio. La API lo traduce a **409 Conflict** con un mensaje amigable. |
+| No se puede quitar la marca de predeterminado ni cambiarle el nombre (D-29). | `PLATO` | `AFTER UPDATE` (SQL Server) / `BEFORE UPDATE` (PostgreSQL). | Rechazar si `Es_predeterminado` pasa de 1 a 0 o si cambia el `Nombre` de un predeterminado; si no, la primera regla se podría saltar en dos pasos. |
+| Quitar un predeterminado **del menú** sí está permitido (D-31). | `OFRECE` | Ninguno. | `DELETE FROM OFRECE` de un predeterminado funciona normal. Si `OFRECE` tiene `ON DELETE CASCADE` hacia `PLATO`, el trigger de `PLATO` sigue protegiendo el catálogo. |
+
+Notas:
+- El trigger de SQL Server debe procesar todas las filas de `deleted` (los `DELETE` pueden afectar varias filas a la vez), no solo una.
+- Agregar una prueba de integración en la API: `DELETE` de un predeterminado → 409 y el plato sigue existiendo; quitarlo del menú → 204/200.
+

@@ -95,7 +95,7 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 - **Login**: todos los usuarios usan **correo** como usuario. Contraseñas **nunca en texto plano**: guardar hash con sal (p. ej. BCrypt/PBKDF2). No devolver hashes por el API.
 - Todo usuario (cliente o empleado) debe tener **al menos un teléfono**.
 - Provincia/Cantón/Distrito siempre **seleccionables desde lista** (catálogos PROVINCIA, CANTÓN, DISTRITO), nunca texto libre. El cantón se filtra por provincia y el distrito por cantón.
-- **Platos predeterminados no eliminables** (`Es_predeterminado = true`): Arroz con Pollo, Sopa de albóndigas, Gallo pinto, Casado, Olla de carne, Sopa de Mondongo. Validar en API **y** en BD.
+- **Platos predeterminados no eliminables del catálogo** (`Es_predeterminado = true`): Arroz con Pollo, Sopa de albóndigas, Gallo pinto, Casado, Olla de carne, Sopa de Mondongo. **Sí se pueden quitar del menú** de un restaurante (OFRECE) y volver a agregar (D-31). Validar en la web, en la API **y en la BD con un trigger** sobre `PLATO` (SQL Server y PostgreSQL); ver `docu/DOCU.md` §11, pendiente para el Sprint 2.
 - **Categorías por defecto** (seed): desayunos, almuerzos, cenas, ensaladas, postres, café, cerveza, vino, licor, panadería, aperitivos.
 - Mesas se gestionan siempre en el contexto de un restaurante seleccionado.
 - Menú = platos generales asignados a un restaurante con su costo y precio propios.

@@ -15,9 +15,18 @@ describe('menu.utils', () => {
 
   it('ordena con los predeterminados primero y luego por nombre', () => {
     const opcion = (idPlato: number, nombre: string, esPredeterminado: boolean): OpcionMenu => ({
-      idPlato, nombre, esPredeterminado, categorias: [], costo: 0, precio: 1,
+      idPlato,
+      nombre,
+      esPredeterminado,
+      categorias: [],
+      costo: 0,
+      precio: 1,
     });
-    const ordenadas = ordenarMenu([opcion(1, 'Chifrijo', false), opcion(2, 'Casado', true), opcion(3, 'Arroz', false)]);
+    const ordenadas = ordenarMenu([
+      opcion(1, 'Chifrijo', false),
+      opcion(2, 'Casado', true),
+      opcion(3, 'Arroz', false),
+    ]);
     expect(ordenadas.map((o) => o.idPlato)).toEqual([2, 3, 1]);
   });
 });
