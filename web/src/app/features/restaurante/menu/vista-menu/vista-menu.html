@@ -1,0 +1,264 @@
+<app-nav-restaurante />
+
+<header class="encabezado">
+  <div>
+    <h1>Menú</h1>
+    <p>Platos que ofrece tu restaurante, con el costo y el precio de este local.</p>
+  </div>
+  @if (!cargando() && !errorCarga()) {
+    <p class="encabezado__resumen">{{ opciones().length }} platos en el menú</p>
+  }
+</header>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando menú…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">Volver a cargar</button>
+  </div>
+} @else {
+  <section class="agregar" aria-labelledby="agregar-titulo">
+    <h2 id="agregar-titulo">Agregar plato al menú</h2>
+    @if (disponibles().length === 0) {
+      <p class="agregar__vacio">
+        Todos los platos del catálogo ya están en el menú.
+        <a routerLink="/restaurante/platos/nuevo">Crear un plato nuevo</a>
+      </p>
+    } @else {
+      <form class="agregar__form" [formGroup]="formAgregar" (ngSubmit)="agregar()" novalidate>
+        <div class="agregar__plato">
+          <label class="form-label" for="agregar-plato">Plato</label>
+          <select
+            id="agregar-plato"
+            class="form-select"
+            formControlName="idPlato"
+            [class.is-invalid]="errorAgregar('idPlato')"
+            [attr.aria-invalid]="errorAgregar('idPlato')"
+            aria-describedby="agregar-plato-error"
+          >
+            <option [ngValue]="null">Elige un plato</option>
+            @for (plato of disponibles(); track plato.idPlato) {
+              <option [ngValue]="plato.idPlato">{{ plato.nombre }}</option>
+            }
+          </select>
+          @if (errorAgregar('idPlato')) {
+            <div id="agregar-plato-error" class="invalid-feedback">Elige el plato que vas a agregar.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="agregar-costo">Costo</label>
+          <div class="input-group has-validation">
+            <span class="input-group-text">₡</span>
+            <input
+              id="agregar-costo"
+              class="form-control"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              [max]="maximo"
+              step="1"
+              formControlName="costo"
+              [class.is-invalid]="errorAgregar('costo')"
+              [attr.aria-invalid]="errorAgregar('costo')"
+              aria-describedby="agregar-costo-error"
+            />
+            @if (errorAgregar('costo')) {
+              <div id="agregar-costo-error" class="invalid-feedback">Usa un monto entero de 0 a ₡1 000 000.</div>
+            }
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="agregar-precio">Precio</label>
+          <div class="input-group has-validation">
+            <span class="input-group-text">₡</span>
+            <input
+              id="agregar-precio"
+              class="form-control"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              [max]="maximo"
+              step="1"
+              formControlName="precio"
+              [class.is-invalid]="errorAgregar('precio')"
+              [attr.aria-invalid]="errorAgregar('precio')"
+              aria-describedby="agregar-precio-error"
+            />
+            @if (errorAgregar('precio')) {
+              <div id="agregar-precio-error" class="invalid-feedback">Usa un monto entero de ₡1 a ₡1 000 000.</div>
+            }
+          </div>
+        </div>
+
+        <button class="btn btn-primary agregar__boton" type="submit" [disabled]="procesando() !== null">
+          @if (procesando() === 0) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Agregar al menú
+        </button>
+      </form>
+    }
+  </section>
+
+  @if (aviso(); as a) {
+    <div
+      class="alert py-2"
+      [class.alert-success]="a.tipo === 'exito'"
+      [class.alert-danger]="a.tipo === 'error'"
+      [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+    >
+      {{ a.texto }}
+    </div>
+  }
+
+  <div class="table-responsive tabla">
+    <table class="table align-middle mb-0">
+      <caption class="visually-hidden">
+        Menú del restaurante. Los platos predeterminados no se pueden quitar.
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Plato</th>
+          <th scope="col">Categorías</th>
+          <th scope="col" class="text-end">Costo</th>
+          <th scope="col" class="text-end">Precio</th>
+          <th scope="col" class="text-end">Ganancia</th>
+          <th scope="col"><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (opcion of ordenadas(); track opcion.idPlato) {
+          <tr [class.fila--predeterminado]="opcion.esPredeterminado" [attr.data-plato]="opcion.idPlato">
+            <td class="plato">
+              <span class="plato__nombre">{{ opcion.nombre }}</span>
+              @if (opcion.esPredeterminado) {
+                <span class="etiqueta-predeterminado">Predeterminado</span>
+              }
+            </td>
+            <td>
+              <ul class="categorias">
+                @for (categoria of opcion.categorias; track categoria.idCategoria) {
+                  <li>{{ categoria.nombre }}</li>
+                }
+              </ul>
+            </td>
+
+            @if (editando() === opcion.idPlato) {
+              <td class="monto" colspan="3" [formGroup]="formEditar">
+                <div class="edicion">
+                  <label class="visually-hidden" for="editar-costo">Costo de {{ opcion.nombre }}</label>
+                  <div class="input-group input-group-sm has-validation">
+                    <span class="input-group-text">Costo ₡</span>
+                    <input
+                      id="editar-costo"
+                      class="form-control"
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      step="1"
+                      formControlName="costo"
+                      [class.is-invalid]="errorEdicion('costo')"
+                      [attr.aria-invalid]="errorEdicion('costo')"
+                    />
+                  </div>
+                  <label class="visually-hidden" for="editar-precio">Precio de {{ opcion.nombre }}</label>
+                  <div class="input-group input-group-sm has-validation">
+                    <span class="input-group-text">Precio ₡</span>
+                    <input
+                      id="editar-precio"
+                      class="form-control"
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      step="1"
+                      formControlName="precio"
+                      [class.is-invalid]="errorEdicion('precio')"
+                      [attr.aria-invalid]="errorEdicion('precio')"
+                    />
+                  </div>
+                </div>
+                @if (errorEdicion('costo') || errorEdicion('precio')) {
+                  <p class="edicion__error" role="alert">
+                    Usa montos enteros: costo de 0 a ₡1 000 000 y precio de ₡1 a ₡1 000 000.
+                  </p>
+                }
+              </td>
+              <td class="acciones">
+                <button
+                  class="btn btn-sm btn-primary"
+                  type="button"
+                  [disabled]="procesando() === opcion.idPlato"
+                  (click)="guardarEdicion(opcion)"
+                >
+                  Guardar
+                </button>
+                <button
+                  class="btn btn-sm btn-outline-secondary"
+                  type="button"
+                  [disabled]="procesando() === opcion.idPlato"
+                  (click)="cancelarEdicion()"
+                >
+                  Cancelar
+                </button>
+              </td>
+            } @else {
+              <td class="monto">{{ colones(opcion.costo) }}</td>
+              <td class="monto">{{ colones(opcion.precio) }}</td>
+              <td class="monto" [class.monto--negativo]="ganancia(opcion) < 0">
+                {{ colones(ganancia(opcion)) }}
+              </td>
+              <td class="acciones">
+                @if (confirmando() === opcion.idPlato) {
+                  <span class="confirmar">¿Quitar?</span>
+                  <button
+                    class="btn btn-sm btn-danger"
+                    type="button"
+                    [disabled]="procesando() === opcion.idPlato"
+                    (click)="quitar(opcion)"
+                  >
+                    Quitar
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    [disabled]="procesando() === opcion.idPlato"
+                    (click)="cancelarQuitar()"
+                  >
+                    Cancelar
+                  </button>
+                } @else {
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    [attr.aria-label]="'Editar costo y precio de ' + opcion.nombre"
+                    (click)="empezarEdicion(opcion)"
+                  >
+                    Editar
+                  </button>
+                  @if (opcion.esPredeterminado) {
+                    <span class="acciones__bloqueado">No se puede quitar</span>
+                  } @else {
+                    <button
+                      class="btn btn-sm btn-outline-danger"
+                      type="button"
+                      [attr.aria-label]="'Quitar ' + opcion.nombre + ' del menú'"
+                      (click)="pedirConfirmacion(opcion)"
+                    >
+                      Quitar
+                    </button>
+                  }
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

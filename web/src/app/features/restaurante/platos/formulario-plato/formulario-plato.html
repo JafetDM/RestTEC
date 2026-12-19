@@ -1,0 +1,227 @@
+<app-nav-restaurante />
+
+<a class="volver" routerLink="/restaurante/platos">Volver a platos</a>
+
+<h1>{{ editando ? 'Editar plato' : 'Nuevo plato' }}</h1>
+@if (original(); as plato) {
+  <p class="subtitulo">{{ plato.nombre }}</p>
+}
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">Volver a cargar</button>
+  </div>
+} @else {
+  <form class="hoja" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    @if (errorGuardar(); as mensaje) {
+      <div class="alert alert-danger py-2" role="alert">{{ mensaje }}</div>
+    } @else if (intentoEnviar() && form.invalid) {
+      <div class="alert alert-warning py-2" role="alert">Revisa los campos marcados antes de guardar.</div>
+    }
+
+    <div class="hoja__datos">
+      <div class="mb-3">
+        <label class="form-label" for="nombre">Nombre</label>
+        <input
+          id="nombre"
+          class="form-control"
+          formControlName="nombre"
+          maxlength="80"
+          autocomplete="off"
+          [class.is-invalid]="mostrarError('nombre')"
+          [attr.aria-invalid]="mostrarError('nombre')"
+          aria-describedby="nombre-ayuda nombre-error"
+        />
+        @if (esPredeterminado()) {
+          <div id="nombre-ayuda" class="form-text">
+            Es un plato predeterminado: su nombre no se puede cambiar.
+          </div>
+        }
+        @if (mostrarError('nombre')) {
+          <div id="nombre-error" class="invalid-feedback">Escribe el nombre del plato.</div>
+        }
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="descripcion">Descripción</label>
+        <textarea
+          id="descripcion"
+          class="form-control"
+          rows="3"
+          formControlName="descripcion"
+          maxlength="300"
+          [class.is-invalid]="mostrarError('descripcion')"
+          [attr.aria-invalid]="mostrarError('descripcion')"
+          aria-describedby="descripcion-error"
+        ></textarea>
+        @if (mostrarError('descripcion')) {
+          <div id="descripcion-error" class="invalid-feedback">Escribe qué lleva el plato.</div>
+        }
+      </div>
+
+      <div class="hoja__numeros">
+        <div>
+          <label class="form-label" for="calorias">Calorías</label>
+          <div class="input-group has-validation">
+            <input
+              id="calorias"
+              class="form-control"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="5000"
+              step="1"
+              formControlName="calorias"
+              [class.is-invalid]="mostrarError('calorias')"
+              [attr.aria-invalid]="mostrarError('calorias')"
+              aria-describedby="calorias-error"
+            />
+            <span class="input-group-text">kcal</span>
+            @if (mostrarError('calorias')) {
+              <div id="calorias-error" class="invalid-feedback">
+                @if (tieneError('calorias', 'required')) {
+                  Escribe las calorías.
+                } @else {
+                  Usa un número entero entre 0 y 5000.
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="tiempoPreparacion">Tiempo de preparación</label>
+          <div class="input-group has-validation">
+            <input
+              id="tiempoPreparacion"
+              class="form-control"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="240"
+              step="1"
+              formControlName="tiempoPreparacion"
+              [class.is-invalid]="mostrarError('tiempoPreparacion')"
+              [attr.aria-invalid]="mostrarError('tiempoPreparacion')"
+              aria-describedby="tiempo-error"
+            />
+            <span class="input-group-text">min</span>
+            @if (mostrarError('tiempoPreparacion')) {
+              <div id="tiempo-error" class="invalid-feedback">
+                @if (tieneError('tiempoPreparacion', 'required')) {
+                  Escribe el tiempo de preparación.
+                } @else {
+                  Usa un número entero de minutos entre 1 y 240.
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <fieldset
+      class="grupo hoja__categorias"
+      [class.grupo--invalido]="mostrarError('idsCategorias')"
+      aria-describedby="categorias-error"
+    >
+      <legend>Categorías</legend>
+      <div class="opciones">
+        @for (categoria of categorias(); track categoria.idCategoria) {
+          <label class="opcion">
+            <input
+              type="checkbox"
+              [checked]="idsCategorias().includes(categoria.idCategoria)"
+              [disabled]="guardando()"
+              (change)="alternarCategoria(categoria.idCategoria, marcada($event))"
+            />
+            {{ categoria.nombre }}
+          </label>
+        }
+      </div>
+      @if (mostrarError('idsCategorias')) {
+        <p id="categorias-error" class="grupo__error">Elige al menos una categoría.</p>
+      }
+    </fieldset>
+
+    <fieldset
+      class="grupo hoja__ingredientes"
+      [class.grupo--invalido]="mostrarError('idsIngredientes')"
+      aria-describedby="ingredientes-resumen ingredientes-error"
+    >
+      <legend>Ingredientes</legend>
+      <p id="ingredientes-resumen" class="grupo__resumen">
+        @if (ingredientesElegidos().length === 0) {
+          Todavía no elegiste ingredientes.
+        } @else {
+          {{ ingredientesElegidos().length }}
+          {{ ingredientesElegidos().length === 1 ? 'ingrediente elegido' : 'ingredientes elegidos' }}
+        }
+      </p>
+
+      @if (ingredientesElegidos().length > 0) {
+        <ul class="elegidos">
+          @for (ingrediente of ingredientesElegidos(); track ingrediente.idIngrediente) {
+            <li>
+              {{ ingrediente.nombre }}
+              <button
+                type="button"
+                class="elegidos__quitar"
+                [disabled]="guardando()"
+                [attr.aria-label]="'Quitar ' + ingrediente.nombre"
+                (click)="alternarIngrediente(ingrediente.idIngrediente, false)"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <label class="form-label" for="buscar-ingrediente">Buscar ingrediente</label>
+      <input
+        id="buscar-ingrediente"
+        class="form-control mb-2"
+        type="search"
+        [value]="filtroIngredientes()"
+        (input)="filtrarIngredientes($event)"
+      />
+      <div class="opciones opciones--lista">
+        @for (ingrediente of ingredientesVisibles(); track ingrediente.idIngrediente) {
+          <label class="opcion">
+            <input
+              type="checkbox"
+              [checked]="idsIngredientes().includes(ingrediente.idIngrediente)"
+              [disabled]="guardando()"
+              (change)="alternarIngrediente(ingrediente.idIngrediente, marcada($event))"
+            />
+            {{ ingrediente.nombre }}
+          </label>
+        } @empty {
+          <p class="grupo__resumen">Ningún ingrediente coincide con la búsqueda.</p>
+        }
+      </div>
+      @if (mostrarError('idsIngredientes')) {
+        <p id="ingredientes-error" class="grupo__error">Elige al menos un ingrediente.</p>
+      }
+    </fieldset>
+
+    <div class="hoja__acciones">
+      <button class="btn btn-primary" type="submit" [disabled]="guardando()">
+        @if (guardando()) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Guardando…
+        } @else {
+          {{ editando ? 'Guardar cambios' : 'Crear plato' }}
+        }
+      </button>
+      <a class="btn btn-outline-secondary" routerLink="/restaurante/platos">Cancelar</a>
+    </div>
+  </form>
+}

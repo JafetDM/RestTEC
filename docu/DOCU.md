@@ -21,7 +21,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-10 | 2026-12-18 | Los **clientes** solo inician sesión desde la app móvil, no desde la web. | El enunciado define la app móvil como el canal del cliente. |
 | D-11 | 2026-12-18 | La autenticación web se implementa detrás de un **servicio desacoplado** con `apiBaseUrl` en `environments/`. | La API aún no existe; se evita quemar endpoints definitivos en el front. |
 | D-12 | 2026-12-18 | Angular **22.3** con builder `@angular/build`, tests con **Vitest**, sin SSR. | Versión estable actual del CLI; SSR no aporta en una app interna por rol. |
-| D-13 | 2026-12-18 | Bootstrap se carga como **CSS compilado** (`bootstrap.min.css`), sin el JS de Bootstrap. | Importar el SCSS de Bootstrap genera cientos de avisos de deprecación de Sass, y su JS excedía el presupuesto de 500 kB. Los componentes interactivos se harán con Angular. |
+| D-13 | 2026-12-18 | ~~Bootstrap se carga como **CSS compilado** (`bootstrap.min.css`)~~ **Reemplazada por D-34.** Se mantiene: sin el JS de Bootstrap. | Su JS excedía el presupuesto de 500 kB. Los componentes interactivos se hacen con Angular. |
 | D-14 | 2026-12-18 | `apiBaseUrl` = `/api` en desarrollo y producción. En desarrollo, `ng serve` reenvía `/api` a la API en `http://localhost:5081` (`web/proxy.conf.json`). | Sin CORS ni URLs distintas por entorno; en producción web y API se sirven desde el mismo IIS. |
 | D-15 | 2026-12-18 | Contrato provisional de login (ver sección 6). La web depende de la abstracción `AuthApi`; `HttpAuthApi` es la implementación real. | Permite avanzar el front sin la API y sustituir la implementación en pruebas. |
 | D-16 | 2026-12-18 | Identidad visual: paleta "cocina tica" (culantro `#1E4D3B`, culantro oscuro `#143528`, maduro `#F2B33D`, chile `#B93A2E`, papel `#FFFFFF`, fondo `#E8EEEA`, tinta `#1A2420`) y tipografía **Bricolage Grotesque** autoalojada (`@fontsource-variable`). El formulario de login tiene forma de comanda de cocina. | Identidad propia del dominio (restaurantes en Costa Rica). La fuente se instala localmente porque en el Sprint 2 la app corre en red local sin depender de internet. |
@@ -34,6 +34,16 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-23 | 2026-12-18 | Navegación por rol: guards `autenticadoGuard` (sin sesión → `/login?returnUrl=…`), `rolGuard` (rol incorrecto → `/no-autorizado`) e `invitadoGuard` (con sesión, `/login` → inicio del rol). Rutas: `/administracion` (DUENO), `/restaurante` (ADMIN), `/cocina` (CHEF). | Implementa D-09. Si la API responde 401 a una petición autenticada, el interceptor cierra la sesión. |
 | D-24 | 2026-12-18 | Los errores HTTP 502, 503 y 504 en el login se muestran como "No hay conexión con el servidor". | Con la API caída, IIS o el proxy de desarrollo responden 502/503/504; "el servidor tuvo un problema" confundía al usuario. |
 | D-25 | 2026-12-18 | La configuración de JWT y del límite de intentos se lee mediante el patrón de opciones (al usarse), no antes de construir la app. El límite es configurable con `RateLimit:LoginPorMinuto` (10 por defecto). | Permite que las pruebas de integración inyecten su propia configuración y evita leer valores sin validar. |
+| D-26 | 2026-12-18 | Se adopta el modelo conceptual `docu/Modelo conceptual RestTEC v3.drawio` (reemplaza a `v3_copy`). Resumen de cambios en la sección 9. | Ajustes de diseño del equipo: ubicaciones como catálogos, feedback por plato y nuevos atributos derivados. |
+| D-27 | 2026-12-18 | La sección de platos del administrador de restaurante vive en `features/restaurante/platos/`, con ruta hermana `restaurante/platos` y una navegación propia de la sección (`features/restaurante/nav-restaurante`), sin tocar el Shell compartido ni la vista de pedidos (US07). | Evita conflictos con el trabajo de otros integrantes en la misma vista. |
+| D-28 | 2026-12-18 | `PlatosApi` sigue el mismo patrón que `AuthApi` y `PedidosApi`: abstracción con `PlatosApiPrueba` (datos en memoria) registrada con `useFactory`. La regla "los 6 predeterminados no se eliminan" se valida en la vista **y** en la API de prueba. | En el Sprint 2 solo se cambia la implementación por la que llama a la API C# .NET; la API real también deberá validar la regla. |
+| D-29 | 2026-12-18 | Los platos predeterminados **se pueden editar**, pero **su nombre no se puede cambiar** (campo bloqueado en el formulario y validado en `PlatosApiPrueba`). | El enunciado solo prohíbe eliminarlos; cambiarles el nombre equivaldría a quitarlos del menú. **Pendiente de confirmar con el equipo.** |
+| D-30 | 2026-12-18 | Crear y editar un plato usan el mismo formulario (`/restaurante/platos/nuevo` y `/restaurante/platos/:idPlato/editar`). Reglas: nombre único (sin importar tildes ni mayúsculas), calorías enteras de 0 a 5000, tiempo entero de 1 a 240 min, al menos una categoría y un ingrediente. Se validan en el formulario **y** en la API de prueba. | Participación total de PLATO en PERTENECE y CONTIENE; los límites numéricos evitan datos absurdos. La API C# .NET deberá aplicar las mismas reglas. |
+| D-31 | 2026-12-18 | Los 6 platos predeterminados **siempre están en el menú** de cada restaurante y **no se pueden quitar**; sí se les puede cambiar el costo y el precio. | El enunciado dice que esos platos "NO pueden ser eliminados del menú". **Pendiente de confirmar con el equipo.** |
+| D-32 | 2026-12-18 | El menú (relación OFRECE) tiene su propia abstracción `MenuApi` en `features/restaurante/menu/`. La implementación de prueba usa `PlatosApi` como catálogo, así los platos creados en el formulario quedan disponibles para el menú. El restaurante no se envía desde la web: lo determina la sesión (en el Sprint 2, el token). | Regla de seguridad de `AGENTS.md`: un administrador solo opera sobre su restaurante. |
+| D-33 | 2026-12-18 | Costo y precio en **colones enteros**: costo de ₡0 a ₡1 000 000 y precio de ₡1 a ₡1 000 000. Se permite un precio menor que el costo, pero la ganancia (precio − costo) se muestra en rojo. | Puede haber promociones; la ganancia es la base del reporte "Top 10 platos con más ganancia". |
+| D-34 | 2026-12-18 | **Bootstrap parcial**: se compila desde su SCSS solo con los componentes y utilidades que usan las vistas (`web/src/styles/bootstrap.scss`). Los avisos de deprecación de Sass de Bootstrap se silencian en `angular.json`. Reemplaza a D-13. Detalle y cómo agregar clases en la sección 10. | El paquete inicial pasaba el presupuesto (505 kB) y 234 kB eran CSS de Bootstrap que casi no se usaba. Con el parcial baja a 354 kB sin ningún cambio visual. |
+| D-35 | 2026-12-18 | Presupuesto del paquete inicial: **aviso a 450 kB, error a 600 kB** (antes 500 kB / 1 MB). Toda vista nueva se carga **bajo demanda** (`loadComponent` en `app.routes.ts`), nunca con import directo en el paquete inicial. | El aviso deja ~100 kB de margen y vuelve a servir de alarma; el error frena un crecimiento accidental grande (p. ej. una librería pesada importada en `main`). |
 
 ## 2. Entorno de desarrollo
 
@@ -49,7 +59,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa: login, sesión y navegación por rol, con 58 pruebas unitarias. Vistas de cada rol vacías. |
+| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. 155 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -65,7 +75,42 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | AB#62 | Crear el proyecto web base | Hecho |
 | AB#63 | Diseñar la pantalla de inicio de sesión | Hecho |
 | AB#64 | Crear la navegación por rol | Hecho |
-| AB#65 | Probar el flujo de inicio de sesión | Hecho (pendiente de commit) |
+| AB#65 | Probar el flujo de inicio de sesión | Hecho |
+
+### AB#76: US06 – Vistas de gestión de platos y menú
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| AB#77 | Maquetar la lista de platos | Hecho (pendiente de commit) |
+| AB#78 | Crear el formulario de plato | Hecho (pendiente de commit) |
+| AB#79 | Crear la vista del menú | Hecho (pendiente de commit) |
+| AB#80 | Cargar datos de prueba en las vistas | Parcial: AB#77 ya incluye los 6 platos predeterminados, las 11 categorías y 4 platos propios (`platos.datos-prueba.ts`). |
+
+**AB#77 en detalle** (`/restaurante/platos`, solo rol ADMIN):
+- Tabla con nombre, descripción, categorías, calorías, tiempo de preparación y cantidad de ingredientes (atributo derivado `PLATO.Cantidad`).
+- Los 6 platos predeterminados aparecen primero, marcados como "Predeterminado" y **sin** botón Eliminar.
+- Eliminar pide confirmación en la misma fila; mientras se elimina, los botones se bloquean.
+- Búsqueda por nombre, descripción o ingrediente (sin importar tildes) y filtro por categoría.
+- Estados de carga, error con reintento y lista vacía; ningún error técnico llega al usuario.
+- Pruebas: `platos-api.spec.ts`, `platos.utils.spec.ts` y `lista-platos.spec.ts`.
+
+**AB#78 en detalle** (`/restaurante/platos/nuevo` y `/restaurante/platos/:idPlato/editar`, solo rol ADMIN):
+- Campos: nombre, descripción, calorías (kcal), tiempo de preparación (min), categorías (casillas) e ingredientes (lista con búsqueda y los elegidos como etiquetas que se pueden quitar).
+- Muestra la cantidad de ingredientes elegidos (atributo derivado `PLATO.Cantidad`).
+- Valida antes de enviar y muestra un aviso general más el error de cada campo; los errores de negocio de la API (p. ej. nombre repetido) se muestran tal cual y se conserva lo escrito.
+- Mientras guarda bloquea el formulario; al terminar vuelve a la lista con un aviso ("Se creó «…»." / "Se guardaron los cambios de «…».").
+- La lista agrega el botón "Nuevo plato" y un enlace "Editar" en cada fila.
+- Pruebas: `formulario-plato.spec.ts` y casos nuevos en `platos-api.spec.ts` y `lista-platos.spec.ts`.
+
+**AB#79 en detalle** (`/restaurante/menu`, solo rol ADMIN):
+- Tabla del menú con categorías, costo, precio y ganancia por plato (en colones); predeterminados primero.
+- "Agregar plato al menú": elige un plato del catálogo que aún no esté en el menú y define su costo y precio. Si no quedan, ofrece crear un plato nuevo.
+- "Editar" cambia costo y precio en la misma fila; "Quitar" pide confirmación y devuelve el plato a los disponibles. Los predeterminados no se pueden quitar (D-31).
+- Estados de carga, error con reintento, bloqueo mientras guarda y mensajes de error sin detalles técnicos.
+- La navegación de la sección agrega la pestaña "Menú".
+- Pruebas: `menu-api.spec.ts`, `menu.utils.spec.ts` y `vista-menu.spec.ts`. Total web: 155.
+
+**Pendiente al integrar con US07 (Mathias):** la vista de pedidos activos (`features/restaurante/inicio.html`, que US07 reemplaza) debe incluir `<app-nav-restaurante />` arriba del título, para que desde `/restaurante` se pueda llegar a Platos y Menú. No se agregó en esta rama para no chocar con los cambios de US07 en ese archivo.
 
 ## 5. Cómo ejecutar
 
@@ -78,11 +123,15 @@ dotnet run --launch-profile http   # http://localhost:5081
 
 ```bash
 cd web
-npm install       # primera vez
-npm start         # http://localhost:4200
+npm install       # primera vez y cada vez que cambie package.json
+npm start         # http://localhost:4200 (recompila solo al guardar)
 npm run build     # build de producción en web/dist/restec-web
 npx ng test --watch=false
 ```
+
+`npm start` recompila al guardar cualquier archivo de `src/`. Si cambia `angular.json` (como en D-34 y D-35), hay que detenerlo (Ctrl+C) y volver a ejecutarlo.
+
+Vistas del administrador de restaurante (entrar con `admin@resttec.test`): `/restaurante` (pedidos activos), `/restaurante/platos`, `/restaurante/platos/nuevo` y `/restaurante/menu`. Por ahora `/restaurante` no tiene enlaces a Platos ni a Menú: se agregan al integrar US07 (ver sección 4).
 
 Pruebas de la API:
 
@@ -184,3 +233,70 @@ Resultado: 31/31 verificaciones correctas, sin excepciones ni errores en la cons
 | Con la API caída, el mensaje decía "El servidor tuvo un problema". | El proxy o IIS responden 502/503/504, no 0. | Esos códigos muestran "No hay conexión con el servidor" (D-24). |
 | Al generar el hash, la salida incluía un mensaje de `launchSettings`. | `dotnet run` imprime el perfil de arranque. | Usar `dotnet run --no-launch-profile -- hash "<contraseña>"`. |
 | Aviso de vulnerabilidad alta en `Microsoft.Bcl.Cryptography` 10.0.2. | Dependencia indirecta del paquete JWT. | Se fijó la versión 10.0.16. |
+
+## 9. Cambios del modelo conceptual v3 (D-26)
+
+| Cambio | Antes | Ahora |
+|---|---|---|
+| Ubicaciones | Atributos compuestos Dirección / Residencia / Ubicación (Provincia, Cantón, Distrito) en CLIENTE, EMPLEADO y RESTAURANTE. | Entidad **UBICACIÓN** (`Id_ubicacion`) relacionada con los catálogos **PROVINCIA**, **CANTÓN** y **DISTRITO** (Id, Nombre). CLIENTE, EMPLEADO y RESTAURANTE se relacionan con UBICACIÓN. |
+| Feedback | EVALÚA: FEEDBACK – PEDIDO (1:1). | **RECIBE**: FEEDBACK – PLATO (M:N, participación total de FEEDBACK). |
+| PLATO | — | Nuevo atributo derivado **Cantidad** = número de ingredientes. |
+| CONTIENE | Atributo Cantidad. | Sin atributos. |
+| INCLUYE.Tiempo_estimado | Atributo almacenado. | **Derivado** (nota del modelo: suma de los tiempos de los platos). |
+
+**Correcciones hechas al `.drawio` (2026-12-18):**
+- Los subatributos del nombre de EMPLEADO pasaron de `Name1`/`Name2` a `Nombre1`/`Nombre2`.
+- La línea de PLATO a RECIBE (cardinalidad N) tenía el extremo suelto: llegaba visualmente a la punta derecha del rombo pero no estaba unida a él. Ahora está conectada. Era la única línea suelta del diagrama.
+
+**Pendiente de confirmar con el equipo:**
+1. `MESA.Ocupado` no aparece como derivado en el diagrama; `AGENTS.md` lo mantiene como derivado (la mesa tiene un pedido activo).
+2. Cardinalidad de "Tiene" (ubicación). En el diagrama, CLIENTE / EMPLEADO / RESTAURANTE llevan "1" y UBICACIÓN lleva "N". Con la notación de Elmasri y Navathe (la etiqueta junto a una entidad indica cuántas instancias de ella corresponden a una de la otra), eso se lee como "un cliente tiene N ubicaciones y cada ubicación es de un solo cliente". `AGENTS.md` asume lo contrario, N:1 (cada cliente tiene **una** ubicación y varias personas pueden compartirla). Si la intención es N:1, hay que intercambiar las etiquetas en las tres relaciones.
+3. Cardinalidad de "Tiene" (catálogos). UBICACIÓN – PROVINCIA / CANTÓN / DISTRITO tienen "1" en ambos lados (1:1), pero muchas ubicaciones comparten la misma provincia. `AGENTS.md` asume N:1; para eso, la etiqueta junto a UBICACIÓN debe ser "N".
+
+## 10. Bootstrap parcial y tamaño del paquete (D-34, D-35)
+
+### Qué cambió
+
+| Antes | Ahora |
+|---|---|
+| `angular.json` cargaba `node_modules/bootstrap/dist/css/bootstrap.min.css` (Bootstrap completo). | `angular.json` carga `src/styles/bootstrap.scss`, que compila solo lo que usan las vistas. |
+| Presupuesto del paquete inicial: aviso 500 kB, error 1 MB. | Aviso 450 kB, error 600 kB. |
+| — | `stylePreprocessorOptions.sass.silenceDeprecations` en `angular.json` silencia los avisos de Sass que genera el código de Bootstrap (`import`, `global-builtin`, `color-functions`, `if-function`). |
+
+`src/styles.scss` (paleta y variables `--rt-*`, D-17) **no cambió**.
+
+### Mediciones (`npm run build`)
+
+| | `styles.css` | Paquete inicial | Descargado (comprimido) |
+|---|---|---|---|
+| Antes (Bootstrap completo) | 234 kB | 505 kB (pasaba el presupuesto) | 96,5 kB |
+| Ahora (Bootstrap parcial) | 82 kB | 354 kB | 84,5 kB |
+
+El resto del paquete inicial (`main.js`, 272 kB) es el propio Angular y su router: casi no se puede reducir. Las vistas ya se cargan bajo demanda.
+
+### Qué incluye
+
+- **Componentes:** base (`root`, `reboot`, `type`), `tables`, `forms` (incluye `input-group` y validación), `buttons`, `alert`, `spinners` y `helpers` (`visually-hidden`).
+- **Utilidades:** `align-middle`, `d-*`, `flex-wrap`, `align-items-*`, `gap-*`, `mb-*`, `me-*`, `py-*`, `text-start/center/end`, `text-nowrap`/`text-wrap` y `w-*`.
+- **No incluye** (comentados en el archivo, listos para activar): grid (`row`, `col-*`), `container`, `card`, `badge`, `nav`, `navbar`, `modal`, `dropdown`, `list-group`, `pagination`, `progress`, `toast`, etc. Tampoco utilidades como `mt-*`, `p-*`, `text-muted`, `bg-*` o `fw-*`. Las de `display` (`d-none`, `d-md-flex`, …) sí están todas.
+
+### Qué debe hacer cada integrante
+
+1. **Después de traer este cambio:** si `npm start` estaba corriendo, detenerlo (Ctrl+C) y volver a ejecutarlo (cambió `angular.json`). No hay que instalar nada.
+2. **Antes de usar una clase de Bootstrap nueva**, revisar si está en `web/src/styles/bootstrap.scss`. Si falta:
+   - Componente: descomentar su `@import` en ese archivo.
+   - Utilidad: agregar su clave a la lista `$utilities` del mismo archivo. Las claves están en `node_modules/bootstrap/scss/_utilities.scss` y no siempre coinciden con la clase (`align-middle` → `"align"`, `mt-3` → `"margin-top"`, `text-muted` → `"color"`).
+3. Una clase que falta **no da error**: simplemente no tiene estilo. Por eso hay que revisar la vista en el navegador después de agregar clases.
+4. Ejecutar `npm run build` antes de abrir un PR: debe terminar **sin avisos de presupuesto**. Si aparece uno, revisar que la vista nueva use `loadComponent` y no importe librerías grandes.
+5. Los estilos propios de Sass usan `@use`, no `@import`. El silenciador de `angular.json` es para Bootstrap, no para el código del equipo.
+
+### Verificación (2026-12-18)
+
+- Las 48 clases de Bootstrap que usan las plantillas, incluidas las de la rama `feature/us07-pedidos-facturacion` (`alert-info`, `btn-link`, `btn-success`, `form-control-sm`, `text-center`), existen en el CSS nuevo.
+- Capturas de pantalla antes y después, **idénticas byte a byte**: 15 de esta rama (login con errores, login en móvil, administración, cocina, no autorizado, pedidos, platos, confirmar eliminación, formulario con errores, editar plato, formulario en móvil, menú, edición en el menú y errores del menú) y 6 de la rama de US07 aplicándole el mismo cambio (pedidos activos en escritorio y móvil, facturar, selección y factura). Sin errores en la consola.
+- 155/155 pruebas unitarias y build sin avisos.
+
+### Descartado
+
+- **Solo subir el límite del presupuesto:** esconde el problema y el aviso deja de servir.
+- **PurgeCSS u otra herramienta que borra CSS sin usar automáticamente:** con clases dinámicas (`[class.alert-success]`) puede borrar estilos que sí se usan y romper vistas sin avisar.

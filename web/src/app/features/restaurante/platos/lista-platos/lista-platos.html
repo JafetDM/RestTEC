@@ -1,0 +1,170 @@
+<app-nav-restaurante />
+
+<header class="encabezado">
+  <div>
+    <h1>Platos</h1>
+    <p>Catálogo de platos que el restaurante puede agregar a su menú.</p>
+  </div>
+  @if (!cargando() && !errorCarga()) {
+    <div class="encabezado__lado">
+      <p class="encabezado__resumen">
+        {{ platos().length }} platos, {{ totalPredeterminados() }} predeterminados
+      </p>
+      <a class="btn btn-primary" routerLink="/restaurante/platos/nuevo">Nuevo plato</a>
+    </div>
+  }
+</header>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando platos…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Volver a cargar
+    </button>
+  </div>
+} @else {
+  <div class="filtros">
+    <div class="filtros__campo filtros__campo--busqueda">
+      <label class="form-label" for="buscar-plato">Buscar</label>
+      <input
+        id="buscar-plato"
+        class="form-control"
+        type="search"
+        placeholder="Nombre, descripción o ingrediente"
+        [value]="busqueda()"
+        (input)="buscar($event)"
+      />
+    </div>
+    <div class="filtros__campo">
+      <label class="form-label" for="filtro-categoria">Categoría</label>
+      <select
+        id="filtro-categoria"
+        class="form-select"
+        [value]="idCategoria() ?? ''"
+        (change)="filtrarCategoria($event)"
+      >
+        <option value="">Todas</option>
+        @for (categoria of categorias(); track categoria.idCategoria) {
+          <option [value]="categoria.idCategoria">{{ categoria.nombre }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (aviso(); as a) {
+    <div
+      class="alert py-2"
+      [class.alert-success]="a.tipo === 'exito'"
+      [class.alert-danger]="a.tipo === 'error'"
+      [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+    >
+      {{ a.texto }}
+    </div>
+  }
+
+  @if (visibles().length === 0) {
+    <div class="vacio">
+      @if (hayFiltros()) {
+        <p>Ningún plato coincide con la búsqueda.</p>
+        <button class="btn btn-outline-secondary btn-sm" type="button" (click)="limpiarFiltros()">
+          Quitar filtros
+        </button>
+      } @else {
+        <p>Todavía no hay platos en el catálogo.</p>
+      }
+    </div>
+  } @else {
+    <div class="table-responsive tabla">
+      <table class="table align-middle mb-0">
+        <caption class="visually-hidden">
+          Platos del catálogo. Los predeterminados no se pueden eliminar.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Plato</th>
+            <th scope="col">Categorías</th>
+            <th scope="col" class="text-end">Calorías</th>
+            <th scope="col" class="text-end">Preparación</th>
+            <th scope="col" class="text-end">Ingredientes</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (plato of visibles(); track plato.idPlato) {
+            <tr [class.fila--predeterminado]="plato.esPredeterminado" [attr.data-plato]="plato.idPlato">
+              <td class="plato">
+                <span class="plato__nombre">{{ plato.nombre }}</span>
+                @if (plato.esPredeterminado) {
+                  <span class="etiqueta-predeterminado">Predeterminado</span>
+                }
+                <span class="plato__descripcion">{{ plato.descripcion }}</span>
+              </td>
+              <td>
+                <ul class="categorias">
+                  @for (categoria of plato.categorias; track categoria.idCategoria) {
+                    <li>{{ categoria.nombre }}</li>
+                  }
+                </ul>
+              </td>
+              <td class="text-end text-nowrap">{{ plato.calorias }} kcal</td>
+              <td class="text-end text-nowrap">{{ plato.tiempoPreparacion }} min</td>
+              <td class="text-end" [title]="nombresIngredientes(plato)">
+                {{ ingredientes(plato) }}
+              </td>
+              <td class="acciones">
+                @if (confirmando() !== plato.idPlato) {
+                  <a
+                    class="btn btn-sm btn-outline-secondary"
+                    [routerLink]="['/restaurante/platos', plato.idPlato, 'editar']"
+                    [attr.aria-label]="'Editar ' + plato.nombre"
+                    >Editar</a
+                  >
+                }
+                @if (plato.esPredeterminado) {
+                  <span class="acciones__bloqueado">No se puede eliminar</span>
+                } @else if (confirmando() === plato.idPlato) {
+                  <div class="confirmar" role="group" [attr.aria-label]="'Confirmar eliminar ' + plato.nombre">
+                    <span>¿Eliminar?</span>
+                    <button
+                      class="btn btn-sm btn-danger"
+                      type="button"
+                      [disabled]="eliminando() === plato.idPlato"
+                      (click)="eliminar(plato)"
+                    >
+                      @if (eliminando() === plato.idPlato) {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                      }
+                      Eliminar
+                    </button>
+                    <button
+                      class="btn btn-sm btn-outline-secondary"
+                      type="button"
+                      [disabled]="eliminando() === plato.idPlato"
+                      (click)="cancelar()"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    type="button"
+                    [attr.aria-label]="'Eliminar ' + plato.nombre"
+                    (click)="pedirConfirmacion(plato)"
+                  >
+                    Eliminar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

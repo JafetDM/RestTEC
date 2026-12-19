@@ -1,0 +1,136 @@
+h1 {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.volver {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: var(--rt-tinta-suave);
+  font-weight: 600;
+}
+
+.subtitulo,
+.estado {
+  color: var(--rt-tinta-suave);
+}
+
+.hoja {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1.5rem 2.5rem;
+  margin-top: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--rt-papel);
+  border-top: 4px solid var(--rt-maduro);
+
+  > .alert,
+  .hoja__ingredientes,
+  .hoja__acciones {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hoja__numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem;
+}
+
+.grupo {
+  min-width: 0;
+
+  legend {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.grupo--invalido legend,
+.grupo__error {
+  color: var(--rt-chile);
+}
+
+.grupo__error {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+}
+
+.grupo__resumen {
+  margin-bottom: 0.75rem;
+  color: var(--rt-tinta-suave);
+  font-size: 0.875rem;
+}
+
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.25rem 1rem;
+}
+
+.opciones--lista {
+  max-height: 15rem;
+  overflow-y: auto;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #c9d3ce;
+  border-radius: 0.375rem;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  cursor: pointer;
+
+  input {
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: var(--rt-culantro);
+  }
+}
+
+.elegidos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.3rem 0.15rem 0.65rem;
+    border-radius: 999px;
+    background: var(--rt-fondo);
+    font-size: 0.875rem;
+  }
+}
+
+.elegidos__quitar {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  line-height: 1;
+
+  &:hover {
+    background: #c9d3ce;
+  }
+}
+
+.hoja__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 2px dashed #c9d3ce;
+}
