@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { NavRestaurante } from './nav-restaurante/nav-restaurante';
 import { ListaPedidos } from './pedidos/lista-pedidos/lista-pedidos';
 
 /**
@@ -7,7 +8,7 @@ import { ListaPedidos } from './pedidos/lista-pedidos/lista-pedidos';
  */
 @Component({
   selector: 'app-restaurante-inicio',
-  imports: [ListaPedidos],
+  imports: [NavRestaurante, ListaPedidos],
   templateUrl: './inicio.html',
   styleUrl: '../../core/layout/pagina-inicio.scss',
 })
