@@ -169,3 +169,12 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+.tomar {
+  margin-top: auto;
+  align-self: stretch;
+}
+
+.grupo[data-tipo='SIN_ASIGNAR'] .platos {
+  margin-bottom: 0.9rem;
+}

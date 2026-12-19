@@ -14,6 +14,9 @@ export const CHEF_SESION_PRUEBA: ChefPedido = { idEmpleado: 3, nombre: 'María F
 /** Otro chef del mismo restaurante. */
 export const OTRO_CHEF_PRUEBA: ChefPedido = { idEmpleado: 4, nombre: 'Carlos Solano' };
 
+/** Chefs del restaurante 1. Solo ellos pueden tomar pedidos en los datos de prueba. */
+export const CHEFS_PRUEBA: readonly ChefPedido[] = [CHEF_SESION_PRUEBA, OTRO_CHEF_PRUEBA];
+
 /**
  * Nombre y tiempo de preparación base (minutos) de cada plato del menú de prueba.
  * Los ids coinciden con los del menú de la vista del restaurante.

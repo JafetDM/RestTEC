@@ -60,6 +60,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-49 | 2026-12-18 | Para la cocina, un pedido es **activo** mientras no se haya entregado (Pendiente, En preparación o Listo). | La cocina deja de ocuparse del pedido cuando se entrega; la facturación (D-38) sigue su propio criterio. |
 | D-50 | 2026-12-18 | La vista agrupa los pedidos así: **Sin asignar** y **Mis pedidos** siempre aparecen (aunque estén vacíos), y después un grupo por cada otro chef con pedidos, ordenados por nombre. Dentro de cada grupo, del primero al último solicitado. "Mis pedidos" se decide con el `idEmpleado` de la sesión. | Requisito del enunciado ("agruparse por chef y los que aún no han sido asignados"). Los dos primeros grupos son los que el chef usa para trabajar, por eso van arriba. |
 | D-51 | 2026-12-18 | `ordenarPorAntiguedad` (`restaurante/pedidos/pedidos.utils.ts`) es genérica y la usan la vista del restaurante y la de cocina. | Un solo criterio de orden para todos los pedidos. |
+| D-52 | 2026-12-19 | **Tomar un pedido** (AB#88): solo se pueden tomar pedidos activos **sin chef**. Al tomarlo se asigna al chef de la sesión (relación PREPARA) y pasa a **En preparación**. El chef no se envía desde la web: lo determina la sesión (en el Sprint 2, el token). Si otro chef lo tomó primero, la API responde con un error que dice quién lo tiene y la vista recarga la lista. Mientras se toma un pedido, todos los botones "Tomar pedido" se bloquean. | Evita que dos chefs preparen el mismo pedido y que un doble clic mande dos solicitudes. La API C# .NET deberá hacer la asignación con una condición `WHERE Id_chef IS NULL` (o equivalente) para que la regla se cumpla aunque dos chefs tomen el pedido al mismo tiempo. |
 
 ## 2. Entorno de desarrollo
 
@@ -75,7 +76,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US08 (AB#86) en progreso: pedidos de la cocina agrupados por chef (AB#87). US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 247 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 355 kB, sin avisos de presupuesto. |
+| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US08 (AB#86) en progreso: pedidos de la cocina agrupados por chef (AB#87) y tomar pedido (AB#88). US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 259 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 355 kB, sin avisos de presupuesto. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -163,11 +164,13 @@ Facturas de prueba: la siguiente factura que se genere es la N.º 58.
 | Tarea | Descripción | Estado |
 |---|---|---|
 | AB#87 | Maquetar la vista de pedidos agrupados | Hecho |
-| AB#88 | Crear la opción de tomar pedido | Pendiente |
+| AB#88 | Crear la opción de tomar pedido | Hecho |
 | AB#89 | Maquetar el control de tiempos por plato | Pendiente |
 | AB#90 | Cargar datos de prueba en las vistas | Pendiente |
 
 **AB#87** (`web/src/app/features/cocina/`, ruta `/cocina`, solo rol CHEF): al iniciar sesión el chef ve los pedidos activos de su restaurante en tres bloques: **Sin asignar**, **Mis pedidos** y uno por cada otro chef (D-50). Cada pedido se muestra como una tarjeta con número, estado, mesa, comensales, hora y tiempo transcurrido, y sus platos con los que ya están listos marcados. Tiene estados de carga, error con botón Reintentar y grupos vacíos con su mensaje. Los datos de prueba (`cocina/datos-prueba.ts`) son los mismos pedidos sin entregar que ve el administrador (1041 a 1045); la chef de la sesión es el empleado 3 (María Fernández). Pruebas en `cocina.utils.spec.ts` (agrupación y orden), `cocina-api.spec.ts` y `pedidos-cocina.spec.ts` (grupos, orden, contenido de las tarjetas, grupos vacíos, carga, error y reintento).
+
+**AB#88** (misma vista): cada pedido sin asignar tiene el botón **Tomar pedido**. Al tocarlo, el pedido pasa a "Mis pedidos" en preparación y aparece el aviso "Tomaste el pedido #…". Mientras se toma, los botones se bloquean (no se pueden tomar dos a la vez ni mandar dos solicitudes). Si otro chef lo tomó primero, muestra quién lo tiene y recarga la lista; ante un error inesperado muestra un mensaje sin detalles técnicos (D-52). En los datos de prueba solo los chefs del restaurante 1 (empleados 3 y 4) pueden tomar pedidos. Pruebas nuevas en `cocina-api.spec.ts` (asignación, pedido ajeno, pedido propio, dos chefs a la vez, pedido inexistente, sesión que no es de un chef) y `pedidos-cocina.spec.ts` (botón solo en sin asignar, el pedido cambia de grupo, bloqueo y doble clic, otro chef lo tomó primero y error inesperado).
 
 ### US12 – Reportes gerenciales y generador de PDF con datos de prueba (completa)
 

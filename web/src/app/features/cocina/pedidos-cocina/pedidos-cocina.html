@@ -11,6 +11,13 @@
     </button>
   </div>
 } @else {
+  @if (aviso(); as texto) {
+    <div class="alert alert-success" role="status">{{ texto }}</div>
+  }
+  @if (errorTomar(); as texto) {
+    <div class="alert alert-warning" role="alert">{{ texto }}</div>
+  }
+
   <p class="resumen">
     <strong>{{ totalActivos() }}</strong>
     {{ totalActivos() === 1 ? 'pedido activo' : 'pedidos activos' }} en el restaurante
@@ -56,6 +63,22 @@
                   </li>
                 }
               </ul>
+              @if (grupo.tipo === 'SIN_ASIGNAR') {
+                <button
+                  class="btn btn-primary tomar"
+                  type="button"
+                  [disabled]="tomando() !== null"
+                  [attr.aria-label]="'Tomar el pedido ' + pedido.idPedido"
+                  (click)="tomar(pedido)"
+                >
+                  @if (tomando() === pedido.idPedido) {
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    Tomando…
+                  } @else {
+                    Tomar pedido
+                  }
+                </button>
+              }
             </li>
           }
         </ul>
