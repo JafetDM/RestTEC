@@ -19,8 +19,14 @@ export function formatoColones(monto: number): string {
   return formato.format(monto);
 }
 
+/** Lo mínimo que necesita un pedido para ordenarse por antigüedad (lo usan la vista del restaurante y la de cocina). */
+interface PedidoConFecha {
+  idPedido: number;
+  fechaHora: string;
+}
+
 /** Fecha del pedido en milisegundos; las fechas inválidas van al final en vez de romper el orden. */
-function marcaDeTiempo(pedido: PedidoActivo): number {
+function marcaDeTiempo(pedido: PedidoConFecha): number {
   const ms = Date.parse(pedido.fechaHora);
   return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms;
 }
@@ -29,7 +35,7 @@ function marcaDeTiempo(pedido: PedidoActivo): number {
  * Ordena los pedidos del primero al último solicitado (requisito de la vista).
  * Si dos pedidos tienen la misma hora, va primero el de menor número. No modifica el arreglo original.
  */
-export function ordenarPorAntiguedad(pedidos: readonly PedidoActivo[]): PedidoActivo[] {
+export function ordenarPorAntiguedad<T extends PedidoConFecha>(pedidos: readonly T[]): T[] {
   return [...pedidos].sort(
     (a, b) => marcaDeTiempo(a) - marcaDeTiempo(b) || a.idPedido - b.idPedido,
   );
