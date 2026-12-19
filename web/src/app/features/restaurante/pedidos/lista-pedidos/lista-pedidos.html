@@ -1,0 +1,103 @@
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando pedidos activos…
+  </div>
+} @else if (error(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Reintentar
+    </button>
+  </div>
+} @else if (pedidos().length === 0) {
+  <div class="estado estado--vacio">
+    <p class="mb-0">No hay pedidos activos en este momento.</p>
+  </div>
+} @else {
+  <p class="resumen">
+    <strong>{{ pedidos().length }}</strong>
+    {{ pedidos().length === 1 ? 'pedido activo' : 'pedidos activos' }} ·
+    <strong>{{ colones(totalPendiente()) }}</strong> pendientes de facturar
+  </p>
+
+  <div class="table-responsive tabla">
+    <table class="table align-middle mb-0">
+      <caption class="visually-hidden">
+        Pedidos activos ordenados del primero al último solicitado
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Pedido</th>
+          <th scope="col">Solicitado</th>
+          <th scope="col">Mesa</th>
+          <th scope="col">Cliente</th>
+          <th scope="col">Chef</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Platos</th>
+          <th scope="col" class="text-end">Total</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (pedido of pedidos(); track pedido.idPedido) {
+          <tr>
+            <th scope="row" class="pedido-numero">#{{ pedido.idPedido }}</th>
+            <td>
+              <span class="hora">{{ hora(pedido.fechaHora) }}</span>
+              <span class="hace">{{ transcurrido(pedido) }}</span>
+            </td>
+            <td>
+              Mesa {{ pedido.numeroMesa }}
+              <span class="detalle"
+                >{{ pedido.comensales }}
+                {{ pedido.comensales === 1 ? 'comensal' : 'comensales' }}</span
+              >
+            </td>
+            <td>
+              {{ pedido.cliente.nombre }}
+              <span class="detalle">{{ pedido.cliente.cedula }}</span>
+            </td>
+            <td>
+              @if (pedido.chef; as chef) {
+                {{ chef }}
+              } @else {
+                <span class="sin-asignar">Sin asignar</span>
+              }
+            </td>
+            <td>
+              <span class="estado-pedido" [attr.data-estado]="pedido.estado">{{
+                nombreEstado[pedido.estado]
+              }}</span>
+            </td>
+            <td>
+              <ul class="platos">
+                @for (plato of pedido.platos; track plato.idPlato) {
+                  <li>{{ plato.cantidad }} × {{ plato.nombre }}</li>
+                }
+              </ul>
+            </td>
+            <td class="text-end">
+              <span class="monto">{{ colones(total(pedido)) }}</span>
+              @if (pendiente(pedido) < total(pedido)) {
+                <span class="detalle">Falta {{ colones(pendiente(pedido)) }}</span>
+              }
+            </td>
+            <td class="text-end">
+              @if (pedido.estado === 'ENTREGADO') {
+                <a
+                  class="btn btn-sm btn-primary"
+                  [routerLink]="['/restaurante/pedidos', pedido.idPedido, 'facturar']"
+                  [attr.aria-label]="'Facturar pedido ' + pedido.idPedido"
+                  >Facturar</a
+                >
+              } @else {
+                <span class="sin-entregar">Sin entregar</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

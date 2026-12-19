@@ -1,0 +1,84 @@
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando factura…
+  </div>
+} @else if (error(); as mensaje) {
+  <a class="volver" routerLink="/restaurante">← Volver a pedidos activos</a>
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Reintentar
+    </button>
+  </div>
+} @else if (factura(); as f) {
+  <nav class="acciones no-imprimir">
+    <a class="volver" [routerLink]="['/restaurante/pedidos', f.idPedido, 'facturar']"
+      >← Volver al pedido #{{ f.idPedido }}</a
+    >
+    <button class="btn btn-primary" type="button" (click)="imprimir()">Imprimir</button>
+  </nav>
+
+  <article class="tiquete" aria-labelledby="factura-titulo">
+    <header class="tiquete__encabezado">
+      <p class="tiquete__restaurante">{{ f.restaurante.nombre }}</p>
+      <p class="tiquete__dato">{{ f.restaurante.ubicacion }}</p>
+      <p class="tiquete__dato">Tel. {{ f.restaurante.telefono }}</p>
+    </header>
+
+    <h1 id="factura-titulo" class="tiquete__titulo">
+      Factura <span class="tiquete__consecutivo">N.º {{ f.consecutivo }}</span>
+    </h1>
+
+    <dl class="tiquete__datos">
+      <div>
+        <dt>Fecha</dt>
+        <dd>{{ fecha(f.fechaHora) }}</dd>
+      </div>
+      <div>
+        <dt>Hora</dt>
+        <dd>{{ hora(f.fechaHora) }}</dd>
+      </div>
+      <div>
+        <dt>Pedido</dt>
+        <dd>#{{ f.idPedido }} · Mesa {{ f.numeroMesa }}</dd>
+      </div>
+      <div>
+        <dt>Cliente</dt>
+        <dd>{{ f.cliente.nombre }} · {{ f.cliente.cedula }}</dd>
+      </div>
+    </dl>
+
+    <table class="tiquete__platos">
+      <caption class="visually-hidden">
+        Platos incluidos en la factura
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Cant.</th>
+          <th scope="col">Plato</th>
+          <th scope="col" class="num">Precio</th>
+          <th scope="col" class="num">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (linea of f.lineas; track linea.idPlato) {
+          <tr>
+            <td>{{ linea.cantidad }}</td>
+            <td>{{ linea.nombre }}</td>
+            <td class="num">{{ colones(linea.precio) }}</td>
+            <td class="num">{{ colones(linea.cantidad * linea.precio) }}</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="3">Total</th>
+          <td class="num tiquete__total">{{ colones(f.montoTotal) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <p class="tiquete__gracias">¡Gracias por su visita!</p>
+  </article>
+}

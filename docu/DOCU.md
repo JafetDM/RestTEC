@@ -44,6 +44,15 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-33 | 2026-12-18 | Costo y precio en **colones enteros**: costo de ₡0 a ₡1 000 000 y precio de ₡1 a ₡1 000 000. Se permite un precio menor que el costo, pero la ganancia (precio − costo) se muestra en rojo. | Puede haber promociones; la ganancia es la base del reporte "Top 10 platos con más ganancia". |
 | D-34 | 2026-12-18 | **Bootstrap parcial**: se compila desde su SCSS solo con los componentes y utilidades que usan las vistas (`web/src/styles/bootstrap.scss`). Los avisos de deprecación de Sass de Bootstrap se silencian en `angular.json`. Reemplaza a D-13. Detalle y cómo agregar clases en la sección 10. | El paquete inicial pasaba el presupuesto (505 kB) y 234 kB eran CSS de Bootstrap que casi no se usaba. Con el parcial baja a 354 kB sin ningún cambio visual. |
 | D-35 | 2026-12-18 | Presupuesto del paquete inicial: **aviso a 450 kB, error a 600 kB** (antes 500 kB / 1 MB). Toda vista nueva se carga **bajo demanda** (`loadComponent` en `app.routes.ts`), nunca con import directo en el paquete inicial. | El aviso deja ~100 kB de margen y vuelve a servir de alarma; el error frena un crecimiento accidental grande (p. ej. una librería pesada importada en `main`). |
+| D-36 | 2026-12-18 | Los pedidos de la Vista Administrador de Restaurante se obtienen por la abstracción `PedidosApi`. En el Sprint 1 la implementación `PedidosApiPrueba` devuelve datos de prueba en memoria. Se registra con `providedIn: 'root'` en `pedidos-api.ts`, no en `app.config.ts`. | Mismo patrón que `AuthApi` (D-15). Así los datos de prueba quedan en el chunk de la vista y no aumentan el paquete inicial (presupuesto del paquete inicial, D-35). En el Sprint 2 se cambia la implementación por la que llama a la API. |
+| D-37 | 2026-12-18 | Estados de pedido en código: `NO_REALIZADO`, `EN_PREPARACION`, `LISTO`, `ENTREGADO`. En pantalla: Pendiente, En preparación, Listo, Entregado. | Mismo criterio que los roles (D-08), sin tildes en los códigos. |
+| D-38 | 2026-12-18 | Un pedido es **activo** mientras tenga platos sin facturar. La lista se ordena por `Fecha_hora` ascendente y, si dos pedidos empatan, por `Id_pedido`. | Requisito del enunciado: pedidos activos ordenados del primero al último solicitado. |
+| D-39 | 2026-12-18 | La hora y los montos se formatean con funciones propias (`horaPedido`, `formatoColones`) en lugar de `DatePipe`. | `DatePipe` subía el paquete inicial de 486 kB a 508 kB y superaba el presupuesto de entonces (500 kB, antes de D-34 y D-35). |
+| D-40 | 2026-12-18 | Solo se pueden facturar pedidos en estado **Entregado**. La lista de pedidos muestra el botón Facturar únicamente en esos pedidos. | El enunciado dice que se factura "una vez el cliente haya terminado de consumir". Si el equipo decide otra regla, se cambia en `validarSeleccion` (`pedidos-api.ts`) y en la lista. |
+| D-41 | 2026-12-18 | La facturación parcial se maneja por **unidades**: de cada plato se eligen cuántas unidades entran en la factura (entre 0 y lo pendiente). Lo facturado se acumula en `cantidadFacturada` y un pedido deja de estar activo cuando ya no tiene unidades pendientes. | Permite dividir la cuenta de una mesa (por ejemplo, 2 de 4 cafés). Las reglas están en `validarSeleccion` y la API del Sprint 2 debe validar lo mismo. |
+| D-42 | 2026-12-18 | La factura se ve en `/restaurante/facturas/:idFactura` con forma de tiquete e incluye el encabezado del restaurante, consecutivo, fecha, hora, pedido, mesa, cliente, platos con su subtotal y el monto total. Se imprime con el botón Imprimir; las reglas `@media print` de `styles.scss` ocultan la barra superior y los botones (clase `no-imprimir`). | El enunciado pide que la factura muestre fecha, hora, platos incluidos, monto total y consecutivo por restaurante. Se agregan restaurante, mesa y cliente porque una factura real los lleva. |
+| D-43 | 2026-12-18 | Los datos de prueba incluyen la factura N.º 57 del pedido 1038, que cuadra con lo que ese pedido ya tenía facturado (2 ollas de carne y 2 cafés). | Que los datos de prueba sean coherentes entre sí: lo facturado de un pedido siempre corresponde a facturas existentes. |
+| D-44 | 2026-12-18 | Los datos de prueba de la vista del restaurante viven en `pedidos/datos-prueba.ts`, separados de la lógica. Los precios salen de un único `MENU_PRUEBA` (como la relación OFRECE) y `datos-prueba.spec.ts` verifica que sigan siendo coherentes. | Que un mismo plato nunca tenga dos precios, que el estado de cada pedido corresponda a sus platos y que lo facturado cuadre con las facturas. Si alguien cambia los datos y rompe algo, la prueba lo avisa. |
 
 ## 2. Entorno de desarrollo
 
@@ -59,7 +68,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. 157 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
+| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. 200 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -110,7 +119,37 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 - La navegación de la sección agrega la pestaña "Menú".
 - Pruebas: `menu-api.spec.ts`, `menu.utils.spec.ts` y `vista-menu.spec.ts`. Total web: 157.
 
-**Pendiente al integrar con US07 (Mathias):** la vista de pedidos activos (`features/restaurante/inicio.html`, que US07 reemplaza) debe incluir `<app-nav-restaurante />` arriba del título, para que desde `/restaurante` se pueda llegar a Platos y Menú. No se agregó en esta rama para no chocar con los cambios de US07 en ese archivo.
+**Integración con US07 (hecha al unir develop con `feature/us07-pedidos-facturacion`):** la vista de pedidos activos (`features/restaurante/inicio.html`) ya incluye `<app-nav-restaurante />` arriba del título, así que desde `/restaurante` se llega a Platos y Menú.
+
+### AB#81: US07 – Vistas de pedidos activos y facturación (completa)
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| AB#82 | Maquetar la lista de pedidos activos | Hecho |
+| AB#83 | Crear la selección de platos a facturar | Hecho |
+| AB#84 | Maquetar la factura | Hecho |
+| AB#85 | Cargar datos de prueba en las vistas | Hecho (pendiente de revisión) |
+
+**AB#82** (`web/src/app/features/restaurante/pedidos/`): al entrar a `/restaurante` el administrador ve los pedidos activos con número, hora y tiempo transcurrido, mesa y comensales, cliente, chef (o "Sin asignar"), estado, platos y total. Si el pedido ya tiene una factura parcial, muestra cuánto falta por facturar. Tiene estados de carga, error con botón Reintentar y lista vacía. Pruebas en `pedidos.utils.spec.ts` (orden, totales, formato de hora y colones) y `lista-pedidos.spec.ts` (orden en pantalla, sin chef, pendiente por facturar, lista vacía, carga, error y reintento).
+
+**AB#83** (`web/src/app/features/restaurante/facturacion/seleccion-factura/`, ruta `/restaurante/pedidos/:idPedido/facturar`): muestra los platos del pedido con lo pedido, lo facturado y lo pendiente. Con los botones + y − (o escribiendo la cantidad) se elige cuántas unidades de cada plato van en la factura; el total se actualiza en vivo y nunca se puede pasar de lo pendiente. Tiene "Seleccionar todo lo pendiente" y "Limpiar". Al generar, muestra el consecutivo y el monto de la factura y descuenta lo facturado; lo demás queda para otra factura. Bloquea pedidos no entregados y evita facturas dobles deshabilitando el botón mientras se genera. Pruebas en `pedidos-api.spec.ts` (reglas de facturación parcial y consecutivo) y `seleccion-factura.spec.ts` (selección, límites, generación, errores y doble clic).
+
+**AB#84** (`web/src/app/features/restaurante/facturacion/factura/`, ruta `/restaurante/facturas/:idFactura`): factura con forma de tiquete, lista para imprimir. Al generar una factura aparece el botón "Ver factura", y la pantalla de facturar muestra la lista de facturas que ya tiene el pedido (un pedido puede tener varias). Pruebas en `factura.spec.ts` (datos, platos y total, factura recién generada, imprimir y errores), más casos nuevos en `pedidos-api.spec.ts` y `seleccion-factura.spec.ts`.
+
+**AB#85** (`web/src/app/features/restaurante/pedidos/datos-prueba.ts`): datos de prueba del restaurante 1 (RestTEC Cartago Centro), con un menú único de 10 platos (incluye los 6 predeterminados) y 8 pedidos activos que cubren todos los casos. Al recargar la página vuelven a su estado inicial.
+
+| Pedido | Mesa | Estado | Para qué sirve |
+|---|---|---|---|
+| #1038 | 7 | Entregado | Factura parcial ya hecha (N.º 57): falta cobrar 2 arroces con pollo y 2 cafés. |
+| #1039 | 9 | Entregado | Mesa de 5 sin facturar: probar cómo se divide la cuenta en varias facturas. |
+| #1040 | 5 | Entregado | Pedido corto: facturarlo completo de una vez y ver que sale de la lista. |
+| #1041 | 8 | Pendiente | Sin chef asignado. No se puede facturar. |
+| #1042 | 3 | En preparación | Un plato todavía en cocina. No se puede facturar. |
+| #1043 | 4 | Listo | Todo listo pero sin entregar. No se puede facturar todavía. |
+| #1044 | 2 | En preparación | Otro chef, con platos sin terminar. |
+| #1045 | 1 | Pendiente | El más reciente: debe salir de último en la lista. |
+
+Facturas de prueba: la siguiente factura que se genere es la N.º 58.
 
 ## 5. Cómo ejecutar
 
@@ -131,7 +170,7 @@ npx ng test --watch=false
 
 `npm start` recompila al guardar cualquier archivo de `src/`. Si cambia `angular.json` (como en D-34 y D-35), hay que detenerlo (Ctrl+C) y volver a ejecutarlo.
 
-Vistas del administrador de restaurante (entrar con `admin@resttec.test`): `/restaurante` (pedidos activos), `/restaurante/platos`, `/restaurante/platos/nuevo` y `/restaurante/menu`. Por ahora `/restaurante` no tiene enlaces a Platos ni a Menú: se agregan al integrar US07 (ver sección 4).
+Vistas del administrador de restaurante (entrar con `admin@resttec.test`): `/restaurante` (pedidos activos), `/restaurante/platos`, `/restaurante/platos/nuevo` y `/restaurante/menu`. Las cuatro tienen arriba la navegación de la sección (Pedidos activos, Platos y Menú). Desde la lista de pedidos, el botón Facturar lleva a `/restaurante/pedidos/:idPedido/facturar`, y cada factura se ve en `/restaurante/facturas/:idFactura`.
 
 Pruebas de la API:
 

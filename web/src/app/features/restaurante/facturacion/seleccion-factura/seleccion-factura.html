@@ -1,0 +1,184 @@
+<a class="volver" routerLink="/restaurante">← Volver a pedidos activos</a>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando pedido…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Reintentar
+    </button>
+  </div>
+} @else if (pedido(); as p) {
+  <header class="encabezado">
+    <h1>Facturar pedido #{{ p.idPedido }}</h1>
+    <p class="datos">
+      Mesa {{ p.numeroMesa }} · {{ p.cliente.nombre }} · solicitado a las {{ hora(p.fechaHora) }} ·
+      <span class="estado-pedido" [attr.data-estado]="p.estado">{{ nombreEstado[p.estado] }}</span>
+    </p>
+  </header>
+
+  @if (ultimaFactura(); as f) {
+    <div class="alert alert-success d-flex flex-wrap align-items-center gap-3" role="status">
+      <span>
+        Se generó la factura <strong>N.º {{ f.consecutivo }}</strong> por
+        <strong>{{ colones(f.montoTotal) }}</strong>.
+      </span>
+      <a class="btn btn-sm btn-success" [routerLink]="['/restaurante/facturas', f.idFactura]"
+        >Ver factura</a
+      >
+    </div>
+  }
+
+  @if (!sePuedeFacturar()) {
+    <div class="alert alert-warning" role="alert">
+      Este pedido todavía no se ha entregado al cliente. Se podrá facturar cuando esté Entregado.
+    </div>
+  } @else if (todoFacturado()) {
+    <div class="alert alert-info" role="status">
+      Todos los platos de este pedido ya están facturados.
+    </div>
+  } @else {
+    <p class="instruccion">
+      Escoge cuántas unidades de cada plato van en esta factura. Lo que no escojas queda pendiente
+      para otra factura.
+    </p>
+  }
+
+  <div class="table-responsive tabla">
+    <table class="table align-middle mb-0">
+      <caption class="visually-hidden">
+        Platos del pedido y unidades a facturar
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Plato</th>
+          <th scope="col" class="text-end">Precio</th>
+          <th scope="col" class="text-center">Pedidos</th>
+          <th scope="col" class="text-center">Facturados</th>
+          <th scope="col" class="text-center">En esta factura</th>
+          <th scope="col" class="text-end">Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (plato of p.platos; track plato.idPlato) {
+          <tr [class.sin-pendientes]="pendientes(plato) === 0">
+            <th scope="row" class="plato">{{ plato.nombre }}</th>
+            <td class="text-end">{{ colones(plato.precio) }}</td>
+            <td class="text-center">{{ plato.cantidad }}</td>
+            <td class="text-center">{{ plato.cantidadFacturada }}</td>
+            <td class="text-center">
+              @if (pendientes(plato) === 0 || !sePuedeFacturar()) {
+                <span class="detalle">
+                  {{ pendientes(plato) === 0 ? 'Ya facturado' : '—' }}
+                </span>
+              } @else {
+                <div
+                  class="cantidad"
+                  role="group"
+                  [attr.aria-label]="'Unidades de ' + plato.nombre"
+                >
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    [disabled]="elegidas(plato.idPlato) === 0 || generando()"
+                    [attr.aria-label]="'Quitar una unidad de ' + plato.nombre"
+                    (click)="cambiar(plato, elegidas(plato.idPlato) - 1)"
+                  >
+                    −
+                  </button>
+                  <input
+                    class="form-control form-control-sm"
+                    type="number"
+                    min="0"
+                    [max]="pendientes(plato)"
+                    [value]="elegidas(plato.idPlato)"
+                    [disabled]="generando()"
+                    [attr.aria-label]="'Unidades de ' + plato.nombre + ' en esta factura'"
+                    (change)="escribir(plato, $event)"
+                  />
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    [disabled]="elegidas(plato.idPlato) >= pendientes(plato) || generando()"
+                    [attr.aria-label]="'Agregar una unidad de ' + plato.nombre"
+                    (click)="cambiar(plato, elegidas(plato.idPlato) + 1)"
+                  >
+                    +
+                  </button>
+                </div>
+                <span class="detalle"
+                  >de {{ pendientes(plato) }}
+                  {{ pendientes(plato) === 1 ? 'pendiente' : 'pendientes' }}</span
+                >
+              }
+            </td>
+            <td class="text-end monto">{{ colones(elegidas(plato.idPlato) * plato.precio) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (sePuedeFacturar() && !todoFacturado()) {
+    <div class="pie">
+      <div class="acciones-seleccion">
+        <button
+          class="btn btn-link"
+          type="button"
+          (click)="seleccionarTodo()"
+          [disabled]="generando()"
+        >
+          Seleccionar todo lo pendiente
+        </button>
+        <button class="btn btn-link" type="button" (click)="limpiar()" [disabled]="generando()">
+          Limpiar
+        </button>
+      </div>
+
+      <div class="total">
+        <span class="total__etiqueta">Total de esta factura</span>
+        <span class="total__monto">{{ colones(montoSeleccion()) }}</span>
+      </div>
+
+      @if (errorFactura(); as mensaje) {
+        <div class="alert alert-danger w-100 mb-0" role="alert">{{ mensaje }}</div>
+      }
+
+      <button
+        class="btn btn-primary btn-lg"
+        type="button"
+        [disabled]="unidadesElegidas() === 0 || generando()"
+        (click)="generar()"
+      >
+        @if (generando()) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Generando factura…
+        } @else {
+          Generar factura
+        }
+      </button>
+    </div>
+  }
+
+  @if (facturas().length > 0) {
+    <section class="facturas" aria-labelledby="facturas-titulo">
+      <h2 id="facturas-titulo">Facturas de este pedido</h2>
+      <ul>
+        @for (f of facturas(); track f.idFactura) {
+          <li>
+            <a [routerLink]="['/restaurante/facturas', f.idFactura]"
+              >Factura N.º {{ f.consecutivo }}</a
+            >
+            <span class="detalle-linea">
+              {{ hora(f.fechaHora) }} · {{ colones(f.montoTotal) }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

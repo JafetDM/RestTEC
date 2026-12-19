@@ -19,13 +19,31 @@ export const routes: Routes = [
         path: 'administracion',
         title: 'Administración | RestTEC',
         canActivate: [rolGuard('DUENO')],
-        loadComponent: () => import('./features/administracion/inicio').then((m) => m.InicioAdministracion),
+        loadComponent: () =>
+          import('./features/administracion/inicio').then((m) => m.InicioAdministracion),
       },
       {
         path: 'restaurante',
         title: 'Restaurante | RestTEC',
         canActivate: [rolGuard('ADMIN')],
-        loadComponent: () => import('./features/restaurante/inicio').then((m) => m.InicioRestaurante),
+        loadComponent: () =>
+          import('./features/restaurante/inicio').then((m) => m.InicioRestaurante),
+      },
+      {
+        path: 'restaurante/pedidos/:idPedido/facturar',
+        title: 'Facturar pedido | RestTEC',
+        canActivate: [rolGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/restaurante/facturacion/seleccion-factura/seleccion-factura').then(
+            (m) => m.SeleccionFactura,
+          ),
+      },
+      {
+        path: 'restaurante/facturas/:idFactura',
+        title: 'Factura | RestTEC',
+        canActivate: [rolGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/restaurante/facturacion/factura/factura').then((m) => m.FacturaVista),
       },
       {
         path: 'cocina',
@@ -64,7 +82,8 @@ export const routes: Routes = [
       {
         path: 'no-autorizado',
         title: 'Acceso no autorizado | RestTEC',
-        loadComponent: () => import('./features/no-autorizado/no-autorizado').then((m) => m.NoAutorizado),
+        loadComponent: () =>
+          import('./features/no-autorizado/no-autorizado').then((m) => m.NoAutorizado),
       },
       { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).rutaInicio() },
     ],
