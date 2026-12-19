@@ -53,6 +53,9 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-42 | 2026-12-18 | La factura se ve en `/restaurante/facturas/:idFactura` con forma de tiquete e incluye el encabezado del restaurante, consecutivo, fecha, hora, pedido, mesa, cliente, platos con su subtotal y el monto total. Se imprime con el botón Imprimir; las reglas `@media print` de `styles.scss` ocultan la barra superior y los botones (clase `no-imprimir`). | El enunciado pide que la factura muestre fecha, hora, platos incluidos, monto total y consecutivo por restaurante. Se agregan restaurante, mesa y cliente porque una factura real los lleva. |
 | D-43 | 2026-12-18 | Los datos de prueba incluyen la factura N.º 57 del pedido 1038, que cuadra con lo que ese pedido ya tenía facturado (2 ollas de carne y 2 cafés). | Que los datos de prueba sean coherentes entre sí: lo facturado de un pedido siempre corresponde a facturas existentes. |
 | D-44 | 2026-12-18 | Los datos de prueba de la vista del restaurante viven en `pedidos/datos-prueba.ts`, separados de la lógica. Los precios salen de un único `MENU_PRUEBA` (como la relación OFRECE) y `datos-prueba.spec.ts` verifica que sigan siendo coherentes. | Que un mismo plato nunca tenga dos precios, que el estado de cada pedido corresponda a sus platos y que lo facturado cuadre con las facturas. Si alguien cambia los datos y rompe algo, la prueba lo avisa. |
+| D-45 | 2026-12-19 | Los 4 reportes gerenciales viven en `features/restaurante/reportes/` (ruta lazy `/restaurante/reportes`, `rolGuard('ADMIN')`, pestaña **Reportes** en `nav-restaurante`) detrás de la abstracción `ReportesApi` (`ReportesApiPrueba` registrada con `providedIn: 'root'` en `reportes-api.ts`). | Mismo patrón que `PlatosApi` (D-28) y `PedidosApi` (D-36): mantiene los datos fuera del paquete inicial y en el Sprint 2 solo se reemplaza por `HttpReportesApi` sin tocar la vista ni el generador de PDF. |
+| D-46 | 2026-12-19 | Generación de PDF en el navegador con `jspdf` + `jspdf-autotable` cargados de forma diferida (`await import(...)`) en `GeneradorPdfService`. Se agregan las dependencias internas opcionales de `jspdf` (`canvg`, `core-js`, `html2canvas`, `raf`, `rgbcolor`) a `allowedCommonJsDependencies` en `angular.json`. | Mantiene el paquete inicial en 355 kB (sin avisos de presupuesto, D-35), funciona 100 % offline en red local (IIS, Sprint 2) y evita dependencias nativas en el servidor al desplegar en Azure (Sprint 3). |
+| D-47 | 2026-12-19 | Los montos dentro del PDF se formatean como `CRC 42,000` (`formatoColonesPdf`), mientras que en pantalla se mantiene `₡` (`formatoColones`). | La fuente Helvetica estándar de `jspdf` no incluye el glifo `₡` ni los espacios finos de `Intl.NumberFormat('es-CR')`; usar ASCII evita caracteres corruptos en los visores de PDF. |
 
 ## 2. Entorno de desarrollo
 
@@ -68,7 +71,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. 200 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
+| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 228 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 355 kB, sin avisos de presupuesto. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -151,6 +154,14 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 Facturas de prueba: la siguiente factura que se genere es la N.º 58.
 
+### US12 – Reportes gerenciales y generador de PDF con datos de prueba (completa)
+
+- **Vista (`/restaurante/reportes`, solo rol ADMIN):** selector de los 4 reportes exigidos por el enunciado (Top 10 platos más vendidos, Top 10 platos con más ganancias, Top 10 platos con mejor feedback y Top 10 clientes con más órdenes), tabla de vista previa con fila de totales, estados de carga, error con reintento y lista vacía. Se integra mediante la pestaña **Reportes** en `nav-restaurante`.
+- **Datos de prueba (`reportes.datos-prueba.ts`):** 12 platos (incluyendo los 6 predeterminados con los mismos costos y precios de `MENU_PRUEBA`) y 12 clientes coherentes con *RestTEC Cartago Centro* para verificar el ordenamiento y recorte real al Top 10.
+- **Generador de PDF (`generador-pdf.service.ts`):** carga `jspdf` y `jspdf-autotable` de forma diferida (`await import(...)`) al pulsar **Descargar PDF** (reporte activo) o **Descargar todos (PDF)** (consolidado de 4 páginas, un reporte por página). Aplica la identidad visual "cocina tica" (`#1E4D3B` / `#F2B33D`), incluye encabezado del restaurante, fecha/hora de generación, tabla con totales y pie de página con numeración.
+- **Preparado para Sprint 2:** la vista depende únicamente de `ReportesApi` (`restauranteActual`, `platosMasVendidos`, `platosMasGanancia`, `platosMejorFeedback`, `clientesMasOrdenes`); al conectar con la API C# .NET (SQL Server + MongoDB) solo se cambia la implementación en `reportes-api.ts`.
+- **Pruebas:** `reportes.utils.spec.ts`, `reportes.datos-prueba.spec.ts`, `reportes-api.spec.ts`, `generador-pdf.service.spec.ts` y `vista-reportes.spec.ts` (28 pruebas).
+
 ## 5. Cómo ejecutar
 
 Primero la API (terminal 1), luego la web (terminal 2):
@@ -170,7 +181,7 @@ npx ng test --watch=false
 
 `npm start` recompila al guardar cualquier archivo de `src/`. Si cambia `angular.json` (como en D-34 y D-35), hay que detenerlo (Ctrl+C) y volver a ejecutarlo.
 
-Vistas del administrador de restaurante (entrar con `admin@resttec.test`): `/restaurante` (pedidos activos), `/restaurante/platos`, `/restaurante/platos/nuevo` y `/restaurante/menu`. Las cuatro tienen arriba la navegación de la sección (Pedidos activos, Platos y Menú). Desde la lista de pedidos, el botón Facturar lleva a `/restaurante/pedidos/:idPedido/facturar`, y cada factura se ve en `/restaurante/facturas/:idFactura`.
+Vistas del administrador de restaurante (entrar con `admin@resttec.test`): `/restaurante` (pedidos activos), `/restaurante/platos`, `/restaurante/platos/nuevo`, `/restaurante/menu` y `/restaurante/reportes`. Las secciones principales tienen arriba la navegación compartida (Pedidos activos, Platos, Menú y Reportes). Desde la lista de pedidos, el botón Facturar lleva a `/restaurante/pedidos/:idPedido/facturar`, y cada factura se ve en `/restaurante/facturas/:idFactura`.
 
 Pruebas de la API:
 
