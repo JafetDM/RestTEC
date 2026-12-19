@@ -51,6 +51,34 @@ export const routes: Routes = [
         canActivate: [rolGuard('CHEF')],
         loadComponent: () => import('./features/cocina/inicio').then((m) => m.InicioCocina),
       },
+      // Administrador de restaurante: catálogo de platos (US06).
+      {
+        path: 'restaurante/platos',
+        title: 'Platos | RestTEC',
+        canActivate: [rolGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/restaurante/platos/lista-platos/lista-platos').then((m) => m.ListaPlatos),
+      },
+      {
+        path: 'restaurante/platos/nuevo',
+        title: 'Nuevo plato | RestTEC',
+        canActivate: [rolGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/restaurante/platos/formulario-plato/formulario-plato').then((m) => m.FormularioPlato),
+      },
+      {
+        path: 'restaurante/platos/:idPlato/editar',
+        title: 'Editar plato | RestTEC',
+        canActivate: [rolGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/restaurante/platos/formulario-plato/formulario-plato').then((m) => m.FormularioPlato),
+      },
+      {
+        path: 'restaurante/menu',
+        title: 'Menú | RestTEC',
+        canActivate: [rolGuard('ADMIN')],
+        loadComponent: () => import('./features/restaurante/menu/vista-menu/vista-menu').then((m) => m.VistaMenu),
+      },
       {
         path: 'no-autorizado',
         title: 'Acceso no autorizado | RestTEC',
