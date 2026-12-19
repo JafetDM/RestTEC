@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { PedidosApi, crearPedidosDePrueba } from '../pedidos-api';
+import { crearPedidosDePrueba } from '../datos-prueba';
+import { PedidosApi } from '../pedidos-api';
 import { Factura, PedidoActivo } from '../pedidos.models';
 import { ListaPedidos } from './lista-pedidos';
 
@@ -56,13 +57,15 @@ describe('ListaPedidos', () => {
     await iniciar(() => of(crearPedidosDePrueba(Date.now())));
     expect(textos('.pedido-numero')).toEqual([
       '#1038',
+      '#1039',
       '#1040',
       '#1041',
       '#1042',
+      '#1043',
       '#1044',
       '#1045',
     ]);
-    expect(dom.querySelector('.resumen')?.textContent).toContain('6');
+    expect(dom.querySelector('.resumen')?.textContent).toContain('8');
   });
 
   it('muestra "Sin asignar" cuando ningún chef tomó el pedido y el nombre del estado', async () => {
@@ -70,6 +73,7 @@ describe('ListaPedidos', () => {
     expect(textos('.sin-asignar')).toHaveLength(2);
     expect(textos('.estado-pedido')).toContain('En preparación');
     expect(textos('.estado-pedido')).toContain('Pendiente');
+    expect(textos('.estado-pedido')).toContain('Listo');
   });
 
   it('muestra cuánto falta por facturar si el pedido ya tiene una factura parcial', async () => {
@@ -85,6 +89,7 @@ describe('ListaPedidos', () => {
     const enlaces = Array.from(dom.querySelectorAll<HTMLAnchorElement>('tbody a'));
     expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([
       '/restaurante/pedidos/1038/facturar',
+      '/restaurante/pedidos/1039/facturar',
       '/restaurante/pedidos/1040/facturar',
     ]);
     expect(textos('tbody .sin-entregar')).toContain('Sin entregar');
@@ -115,6 +120,6 @@ describe('ListaPedidos', () => {
 
     expect(api.llamadas).toBe(2);
     expect(dom.querySelector('[role=alert]')).toBeNull();
-    expect(textos('.pedido-numero')).toHaveLength(6);
+    expect(textos('.pedido-numero')).toHaveLength(8);
   });
 });
