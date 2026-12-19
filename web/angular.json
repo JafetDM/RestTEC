@@ -44,7 +44,14 @@
                   "if-function"
                 ]
               }
-            }
+            },
+            "allowedCommonJsDependencies": [
+              "canvg",
+              "core-js",
+              "html2canvas",
+              "raf",
+              "rgbcolor"
+            ]
           },
           "configurations": {
             "production": {

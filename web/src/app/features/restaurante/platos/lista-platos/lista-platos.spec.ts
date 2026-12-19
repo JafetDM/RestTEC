@@ -172,7 +172,7 @@ describe('ListaPlatos', () => {
   it('muestra la navegación del restaurante con "Platos" como sección actual', async () => {
     await iniciar();
     const enlaces = [...dom.querySelectorAll('app-nav-restaurante a')].map((a) => a.textContent!.trim());
-    expect(enlaces).toEqual(['Pedidos activos', 'Platos', 'Menú']);
+    expect(enlaces).toEqual(['Pedidos activos', 'Platos', 'Menú', 'Reportes']);
   });
 
   it('tiene el botón Nuevo plato y un enlace Editar en cada fila (también en los predeterminados)', async () => {

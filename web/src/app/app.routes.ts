@@ -79,6 +79,16 @@ export const routes: Routes = [
         canActivate: [rolGuard('ADMIN')],
         loadComponent: () => import('./features/restaurante/menu/vista-menu/vista-menu').then((m) => m.VistaMenu),
       },
+      // Administrador de restaurante: reportes gerenciales y PDF (US12).
+      {
+        path: 'restaurante/reportes',
+        title: 'Reportes | RestTEC',
+        canActivate: [rolGuard('ADMIN')],
+        loadComponent: () =>
+          import('./features/restaurante/reportes/vista-reportes/vista-reportes').then(
+            (m) => m.VistaReportes,
+          ),
+      },
       {
         path: 'no-autorizado',
         title: 'Acceso no autorizado | RestTEC',

@@ -24,6 +24,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       <a routerLink="/restaurante/menu" routerLinkActive="activo" ariaCurrentWhenActive="page"
         >Menú</a
       >
+      <a routerLink="/restaurante/reportes" routerLinkActive="activo" ariaCurrentWhenActive="page"
+        >Reportes</a
+      >
     </nav>
   `,
   styles: `
