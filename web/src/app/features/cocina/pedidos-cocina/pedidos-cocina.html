@@ -1,0 +1,65 @@
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando pedidos de la cocina…
+  </div>
+} @else if (error(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Reintentar
+    </button>
+  </div>
+} @else {
+  <p class="resumen">
+    <strong>{{ totalActivos() }}</strong>
+    {{ totalActivos() === 1 ? 'pedido activo' : 'pedidos activos' }} en el restaurante
+  </p>
+
+  @for (grupo of grupos(); track grupo.tipo + (grupo.chef?.idEmpleado ?? '')) {
+    <section class="grupo" [attr.data-tipo]="grupo.tipo" [attr.aria-labelledby]="'grupo-' + $index">
+      <h2 class="grupo__titulo" [id]="'grupo-' + $index">
+        {{ grupo.titulo }}
+        <span class="grupo__cuenta">{{ grupo.pedidos.length }}</span>
+      </h2>
+      @if (grupo.tipo === 'MIOS' && grupo.chef; as chef) {
+        <p class="grupo__chef">{{ chef.nombre }}</p>
+      }
+
+      @if (grupo.pedidos.length === 0) {
+        <p class="grupo__vacio">{{ mensajeVacio(grupo) }}</p>
+      } @else {
+        <ul class="tarjetas">
+          @for (pedido of grupo.pedidos; track pedido.idPedido) {
+            <li class="tarjeta">
+              <div class="tarjeta__encabezado">
+                <span class="pedido-numero">#{{ pedido.idPedido }}</span>
+                <span class="estado-pedido" [attr.data-estado]="pedido.estado">{{
+                  nombreEstado[pedido.estado]
+                }}</span>
+              </div>
+              <p class="tarjeta__datos">
+                Mesa {{ pedido.numeroMesa }} · {{ pedido.comensales }}
+                {{ pedido.comensales === 1 ? 'comensal' : 'comensales' }}
+              </p>
+              <p class="tarjeta__hora">
+                <span class="hora">{{ hora(pedido.fechaHora) }}</span>
+                <span class="hace">{{ transcurrido(pedido) }}</span>
+              </p>
+              <ul class="platos">
+                @for (plato of pedido.platos; track plato.idPlato) {
+                  <li class="plato" [class.plato--listo]="plato.completado">
+                    <span>{{ plato.cantidad }} × {{ plato.nombre }}</span>
+                    @if (plato.completado) {
+                      <span class="plato__listo">Listo</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+}

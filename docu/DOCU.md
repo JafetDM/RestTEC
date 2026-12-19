@@ -53,6 +53,10 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-42 | 2026-12-18 | La factura se ve en `/restaurante/facturas/:idFactura` con forma de tiquete e incluye el encabezado del restaurante, consecutivo, fecha, hora, pedido, mesa, cliente, platos con su subtotal y el monto total. Se imprime con el botón Imprimir; las reglas `@media print` de `styles.scss` ocultan la barra superior y los botones (clase `no-imprimir`). | El enunciado pide que la factura muestre fecha, hora, platos incluidos, monto total y consecutivo por restaurante. Se agregan restaurante, mesa y cliente porque una factura real los lleva. |
 | D-43 | 2026-12-18 | Los datos de prueba incluyen la factura N.º 57 del pedido 1038, que cuadra con lo que ese pedido ya tenía facturado (2 ollas de carne y 2 cafés). | Que los datos de prueba sean coherentes entre sí: lo facturado de un pedido siempre corresponde a facturas existentes. |
 | D-44 | 2026-12-18 | Los datos de prueba de la vista del restaurante viven en `pedidos/datos-prueba.ts`, separados de la lógica. Los precios salen de un único `MENU_PRUEBA` (como la relación OFRECE) y `datos-prueba.spec.ts` verifica que sigan siendo coherentes. | Que un mismo plato nunca tenga dos precios, que el estado de cada pedido corresponda a sus platos y que lo facturado cuadre con las facturas. Si alguien cambia los datos y rompe algo, la prueba lo avisa. |
+| D-45 | 2026-12-18 | Los pedidos de la Vista Chef se obtienen por la abstracción `CocinaApi` (`features/cocina/cocina-api.ts`), con `CocinaApiPrueba` y datos de prueba en memoria. Se registra con `providedIn: 'root'` y `useFactory`. | Mismo patrón que `PedidosApi` (D-36). En el Sprint 2 se cambia la implementación por la que llama a la API C# .NET. |
+| D-46 | 2026-12-18 | Para la cocina, un pedido es **activo** mientras no se haya entregado (Pendiente, En preparación o Listo). | La cocina deja de ocuparse del pedido cuando se entrega; la facturación (D-38) sigue su propio criterio. |
+| D-47 | 2026-12-18 | La vista agrupa los pedidos así: **Sin asignar** y **Mis pedidos** siempre aparecen (aunque estén vacíos), y después un grupo por cada otro chef con pedidos, ordenados por nombre. Dentro de cada grupo, del primero al último solicitado. "Mis pedidos" se decide con el `idEmpleado` de la sesión. | Requisito del enunciado ("agruparse por chef y los que aún no han sido asignados"). Los dos primeros grupos son los que el chef usa para trabajar, por eso van arriba. |
+| D-48 | 2026-12-18 | `ordenarPorAntiguedad` (`restaurante/pedidos/pedidos.utils.ts`) es genérica y la usan la vista del restaurante y la de cocina. | Un solo criterio de orden para todos los pedidos. |
 
 ## 2. Entorno de desarrollo
 
@@ -68,7 +72,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. 200 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
+| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US08 (AB#86) en progreso: pedidos de la cocina agrupados por chef (AB#87). 219 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -150,6 +154,17 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | #1045 | 1 | Pendiente | El más reciente: debe salir de último en la lista. |
 
 Facturas de prueba: la siguiente factura que se genere es la N.º 58.
+
+### AB#86: US08 – Vistas del chef (en progreso)
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| AB#87 | Maquetar la vista de pedidos agrupados | Hecho |
+| AB#88 | Crear la opción de tomar pedido | Pendiente |
+| AB#89 | Maquetar el control de tiempos por plato | Pendiente |
+| AB#90 | Cargar datos de prueba en las vistas | Pendiente |
+
+**AB#87** (`web/src/app/features/cocina/`, ruta `/cocina`, solo rol CHEF): al iniciar sesión el chef ve los pedidos activos de su restaurante en tres bloques: **Sin asignar**, **Mis pedidos** y uno por cada otro chef (D-47). Cada pedido se muestra como una tarjeta con número, estado, mesa, comensales, hora y tiempo transcurrido, y sus platos con los que ya están listos marcados. Tiene estados de carga, error con botón Reintentar y grupos vacíos con su mensaje. Los datos de prueba (`cocina/datos-prueba.ts`) son los mismos pedidos sin entregar que ve el administrador (1041 a 1045); la chef de la sesión es el empleado 3 (María Fernández). Pruebas en `cocina.utils.spec.ts` (agrupación y orden), `cocina-api.spec.ts` y `pedidos-cocina.spec.ts` (grupos, orden, contenido de las tarjetas, grupos vacíos, carga, error y reintento).
 
 ## 5. Cómo ejecutar
 
