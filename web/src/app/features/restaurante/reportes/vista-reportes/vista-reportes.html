@@ -45,11 +45,50 @@
         <h2>{{ metadatoActivo().titulo }}</h2>
         <p>{{ metadatoActivo().descripcion }}</p>
       </div>
-      <span class="panel-reporte__conteo">
-        {{ cantidadFilasActivas() }}
-        {{ cantidadFilasActivas() === 1 ? 'registro' : 'registros' }}
-      </span>
+      <div class="panel-reporte__acciones">
+        <span class="panel-reporte__conteo">
+          {{ cantidadFilasActivas() }}
+          {{ cantidadFilasActivas() === 1 ? 'registro' : 'registros' }}
+        </span>
+        <button
+          type="button"
+          class="btn btn-sm btn-primary"
+          [disabled]="generandoPdf() !== null || cantidadFilasActivas() === 0"
+          (click)="descargarPdfActual()"
+        >
+          @if (generandoPdf() === 'actual') {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            Generando…
+          } @else {
+            Descargar PDF
+          }
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          [disabled]="generandoPdf() !== null"
+          (click)="descargarPdfTodos()"
+        >
+          @if (generandoPdf() === 'todos') {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            Generando…
+          } @else {
+            Descargar todos (PDF)
+          }
+        </button>
+      </div>
     </header>
+
+    @if (avisoPdf(); as aviso) {
+      <div
+        class="alert py-2"
+        [class.alert-success]="aviso.tipo === 'exito'"
+        [class.alert-danger]="aviso.tipo === 'error'"
+        [attr.role]="aviso.tipo === 'error' ? 'alert' : 'status'"
+      >
+        {{ aviso.texto }}
+      </div>
+    }
 
     @if (cantidadFilasActivas() === 0) {
       <div class="alert alert-info mb-0" role="status">

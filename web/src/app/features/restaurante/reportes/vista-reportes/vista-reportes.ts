@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { NavRestaurante } from '../../nav-restaurante/nav-restaurante';
+import { GeneradorPdfService } from '../generador-pdf.service';
 import { ErrorReportes, ReportesApi } from '../reportes-api';
 import {
   ClienteMasOrdenes,
@@ -8,6 +9,7 @@ import {
   PlatoMasGanancia,
   PlatoMasVendido,
   PlatoMejorFeedback,
+  ResumenReportes,
   TipoReporte,
 } from '../reportes.models';
 import {
@@ -29,6 +31,7 @@ import {
 })
 export class VistaReportes implements OnInit {
   private readonly api = inject(ReportesApi);
+  private readonly generadorPdf = inject(GeneradorPdfService);
 
   protected readonly metadatos = METADATOS_REPORTES;
   protected readonly colones = formatoColones;
@@ -37,6 +40,8 @@ export class VistaReportes implements OnInit {
   protected readonly reporteActivo = signal<TipoReporte>('PLATOS_MAS_VENDIDOS');
   protected readonly cargando = signal(true);
   protected readonly errorCarga = signal<string | null>(null);
+  protected readonly generandoPdf = signal<'actual' | 'todos' | null>(null);
+  protected readonly avisoPdf = signal<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
 
   protected readonly restaurante = signal<DatosRestauranteReporte | null>(null);
   protected readonly platosMasVendidos = signal<PlatoMasVendido[]>([]);
@@ -89,6 +94,70 @@ export class VistaReportes implements OnInit {
 
   protected seleccionarReporte(tipo: TipoReporte): void {
     this.reporteActivo.set(tipo);
+    this.avisoPdf.set(null);
+  }
+
+  protected async descargarPdfActual(): Promise<void> {
+    const resumen = this.construirResumen();
+    if (!resumen || this.generandoPdf() !== null) {
+      return;
+    }
+
+    this.generandoPdf.set('actual');
+    this.avisoPdf.set(null);
+    try {
+      const archivo = await this.generadorPdf.descargarReporte(this.reporteActivo(), resumen);
+      this.avisoPdf.set({
+        tipo: 'exito',
+        texto: `Se descargó el PDF «${archivo}».`,
+      });
+    } catch {
+      this.avisoPdf.set({
+        tipo: 'error',
+        texto: 'No se pudo generar el PDF del reporte. Intenta de nuevo.',
+      });
+    } finally {
+      this.generandoPdf.set(null);
+    }
+  }
+
+  protected async descargarPdfTodos(): Promise<void> {
+    const resumen = this.construirResumen();
+    if (!resumen || this.generandoPdf() !== null) {
+      return;
+    }
+
+    this.generandoPdf.set('todos');
+    this.avisoPdf.set(null);
+    try {
+      const archivo = await this.generadorPdf.descargarConsolidado(resumen);
+      this.avisoPdf.set({
+        tipo: 'exito',
+        texto: `Se descargó el PDF consolidado «${archivo}».`,
+      });
+    } catch {
+      this.avisoPdf.set({
+        tipo: 'error',
+        texto: 'No se pudo generar el PDF consolidado. Intenta de nuevo.',
+      });
+    } finally {
+      this.generandoPdf.set(null);
+    }
+  }
+
+  private construirResumen(): ResumenReportes | null {
+    const rest = this.restaurante();
+    if (!rest) {
+      return null;
+    }
+    return {
+      restaurante: rest,
+      generadoEn: new Date().toISOString(),
+      platosMasVendidos: this.platosMasVendidos(),
+      platosMasGanancia: this.platosMasGanancia(),
+      platosMejorFeedback: this.platosMejorFeedback(),
+      clientesMasOrdenes: this.clientesMasOrdenes(),
+    };
   }
 
   protected cargar(): void {

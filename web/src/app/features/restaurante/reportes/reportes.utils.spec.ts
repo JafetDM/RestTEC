@@ -7,8 +7,10 @@ import {
 import {
   LIMITE_TOP,
   METADATOS_REPORTES,
+  fechaParaArchivo,
   formatoCalificacion,
   formatoColones,
+  formatoColonesPdf,
   formatoFechaHora,
   metadatoDeReporte,
   topClientesMasOrdenes,
@@ -28,9 +30,13 @@ describe('reportes.utils', () => {
   it('formatea colones, calificaciones y fechas sin DatePipe', () => {
     expect(formatoColones(4200)).toContain('4');
     expect(formatoColones(4200)).toContain('200');
+    expect(formatoColonesPdf(42000)).toBe('CRC 42,000');
+    expect(formatoColonesPdf(-1500)).toBe('-CRC 1,500');
     expect(formatoCalificacion(4.86)).toBe('4.9 / 5');
     expect(formatoFechaHora('2027-01-04T15:05:00')).toMatch(/^04\/01\/2027 \d{2}:05$/);
     expect(formatoFechaHora('fecha-invalida')).toBe('');
+    expect(fechaParaArchivo('2027-01-04T15:05:00')).toBe('2027-01-04');
+    expect(fechaParaArchivo('invalida')).toBe('sin-fecha');
   });
 
   it('ordena platos más vendidos por unidades e ingresos y recorta al Top 10 sin mutar el original', () => {

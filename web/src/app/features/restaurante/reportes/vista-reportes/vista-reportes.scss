@@ -89,6 +89,13 @@
   }
 }
 
+.panel-reporte__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
 .panel-reporte__conteo {
   font-size: 0.875rem;
   font-weight: 600;

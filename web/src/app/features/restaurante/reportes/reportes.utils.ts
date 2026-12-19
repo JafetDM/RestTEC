@@ -58,6 +58,27 @@ export function formatoColones(monto: number): string {
   return formatoColonesIntl.format(monto);
 }
 
+/**
+ * Formato de colones con caracteres ASCII estándar ("CRC 42,000") para PDF con fuentes
+ * Helvetica integradas, que no incluyen el glifo ₡ ni espacios finos de es-CR.
+ */
+export function formatoColonesPdf(monto: number): string {
+  const signo = monto < 0 ? '-' : '';
+  const absoluto = Math.round(Math.abs(monto));
+  const miles = String(absoluto).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${signo}CRC ${miles}`;
+}
+
+/** Fecha corta "AAAA-MM-DD" para nombres de archivo PDF descargables. */
+export function fechaParaArchivo(fechaIso: string): string {
+  const fecha = new Date(fechaIso);
+  if (Number.isNaN(fecha.getTime())) {
+    return 'sin-fecha';
+  }
+  const dos = (n: number) => String(n).padStart(2, '0');
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
+}
+
 /** Formatea una calificación promedio con un decimal sobre 5, por ejemplo "4.8 / 5". */
 export function formatoCalificacion(promedio: number): string {
   return `${promedio.toFixed(1)} / 5`;
