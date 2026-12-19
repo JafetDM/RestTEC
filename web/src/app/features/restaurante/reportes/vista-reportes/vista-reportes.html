@@ -1,0 +1,233 @@
+<app-nav-restaurante />
+
+<header class="encabezado">
+  <div>
+    <h1>Reportes</h1>
+    <p>Análisis gerencial de ventas, ganancias, feedback y clientes frecuentes del restaurante.</p>
+  </div>
+  @if (restaurante(); as rest) {
+    <p class="encabezado__resumen">{{ rest.nombre }}</p>
+  }
+</header>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando reportes…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Volver a cargar
+    </button>
+  </div>
+} @else {
+  <div class="selector" role="tablist" aria-label="Tipo de reporte">
+    @for (item of metadatos; track item.tipo) {
+      <button
+        type="button"
+        role="tab"
+        class="selector__tab"
+        [class.selector__tab--activo]="reporteActivo() === item.tipo"
+        [attr.aria-selected]="reporteActivo() === item.tipo"
+        [attr.data-reporte]="item.tipo"
+        (click)="seleccionarReporte(item.tipo)"
+      >
+        {{ item.tituloCorto }}
+      </button>
+    }
+  </div>
+
+  <section class="panel-reporte" aria-live="polite">
+    <header class="panel-reporte__cabecera">
+      <div>
+        <h2>{{ metadatoActivo().titulo }}</h2>
+        <p>{{ metadatoActivo().descripcion }}</p>
+      </div>
+      <span class="panel-reporte__conteo">
+        {{ cantidadFilasActivas() }}
+        {{ cantidadFilasActivas() === 1 ? 'registro' : 'registros' }}
+      </span>
+    </header>
+
+    @if (cantidadFilasActivas() === 0) {
+      <div class="alert alert-info mb-0" role="status">
+        Aún no hay datos suficientes para generar este reporte.
+      </div>
+    } @else {
+      <div class="table-responsive tabla">
+        @switch (reporteActivo()) {
+          @case ('PLATOS_MAS_VENDIDOS') {
+            <table class="table align-middle mb-0">
+              <caption class="visually-hidden">
+                Top 10 de los platos más vendidos del restaurante.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="col-pos">#</th>
+                  <th scope="col">Plato</th>
+                  <th scope="col">Categorías</th>
+                  <th scope="col" class="text-end">Unidades</th>
+                  <th scope="col" class="text-end">Precio unitario</th>
+                  <th scope="col" class="text-end">Ingresos totales</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of platosMasVendidos(); track fila.idPlato; let idx = $index) {
+                  <tr>
+                    <td class="col-pos">
+                      <span class="posicion" [class.posicion--podio]="idx < 3">{{ idx + 1 }}</span>
+                    </td>
+                    <td class="nombre">{{ fila.nombre }}</td>
+                    <td>
+                      <ul class="categorias">
+                        @for (cat of fila.categorias; track cat) {
+                          <li>{{ cat }}</li>
+                        }
+                      </ul>
+                    </td>
+                    <td class="monto">{{ fila.unidadesVendidas }}</td>
+                    <td class="monto">{{ colones(fila.precioUnitario) }}</td>
+                    <td class="monto monto--destacado">{{ colones(fila.ingresosTotales) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="fila-total">
+                  <td colspan="3">Total Top {{ platosMasVendidos().length }}</td>
+                  <td class="monto">{{ totalUnidadesVendidas() }}</td>
+                  <td></td>
+                  <td class="monto">{{ colones(totalIngresosVendidos()) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          }
+
+          @case ('PLATOS_MAS_GANANCIA') {
+            <table class="table align-middle mb-0">
+              <caption class="visually-hidden">
+                Top 10 de los platos que más ganancias generan.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="col-pos">#</th>
+                  <th scope="col">Plato</th>
+                  <th scope="col" class="text-end">Costo</th>
+                  <th scope="col" class="text-end">Precio</th>
+                  <th scope="col" class="text-end">Ganancia unit.</th>
+                  <th scope="col" class="text-end">Unidades</th>
+                  <th scope="col" class="text-end">Ganancia total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of platosMasGanancia(); track fila.idPlato; let idx = $index) {
+                  <tr>
+                    <td class="col-pos">
+                      <span class="posicion" [class.posicion--podio]="idx < 3">{{ idx + 1 }}</span>
+                    </td>
+                    <td class="nombre">{{ fila.nombre }}</td>
+                    <td class="monto">{{ colones(fila.costoUnitario) }}</td>
+                    <td class="monto">{{ colones(fila.precioUnitario) }}</td>
+                    <td class="monto" [class.monto--negativo]="fila.gananciaUnitaria < 0">
+                      {{ colones(fila.gananciaUnitaria) }}
+                    </td>
+                    <td class="monto">{{ fila.unidadesVendidas }}</td>
+                    <td
+                      class="monto monto--destacado"
+                      [class.monto--negativo]="fila.gananciaTotal < 0"
+                    >
+                      {{ colones(fila.gananciaTotal) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="fila-total">
+                  <td colspan="6">Ganancia total acumulada (Top {{ platosMasGanancia().length }})</td>
+                  <td class="monto">{{ colones(totalGananciaAcumulada()) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          }
+
+          @case ('PLATOS_MEJOR_FEEDBACK') {
+            <table class="table align-middle mb-0">
+              <caption class="visually-hidden">
+                Top 10 de los platos con mejor feedback de los clientes.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="col-pos">#</th>
+                  <th scope="col">Plato</th>
+                  <th scope="col" class="text-end">Calificación</th>
+                  <th scope="col" class="text-end">Reseñas</th>
+                  <th scope="col">Comentario destacado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of platosMejorFeedback(); track fila.idPlato; let idx = $index) {
+                  <tr>
+                    <td class="col-pos">
+                      <span class="posicion" [class.posicion--podio]="idx < 3">{{ idx + 1 }}</span>
+                    </td>
+                    <td class="nombre">{{ fila.nombre }}</td>
+                    <td class="monto monto--destacado">{{ calificacion(fila.calificacionPromedio) }}</td>
+                    <td class="monto">{{ fila.cantidadResenas }}</td>
+                    <td class="comentario">{{ fila.comentarioDestacado }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="fila-total">
+                  <td colspan="3">Total de reseñas consideradas</td>
+                  <td class="monto">{{ totalResenas() }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          }
+
+          @case ('CLIENTES_MAS_ORDENES') {
+            <table class="table align-middle mb-0">
+              <caption class="visually-hidden">
+                Top 10 de los clientes que más órdenes han generado.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="col-pos">#</th>
+                  <th scope="col">Cédula</th>
+                  <th scope="col">Cliente</th>
+                  <th scope="col">Correo</th>
+                  <th scope="col" class="text-end">Órdenes</th>
+                  <th scope="col" class="text-end">Total gastado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of clientesMasOrdenes(); track fila.cedula; let idx = $index) {
+                  <tr>
+                    <td class="col-pos">
+                      <span class="posicion" [class.posicion--podio]="idx < 3">{{ idx + 1 }}</span>
+                    </td>
+                    <td class="text-nowrap">{{ fila.cedula }}</td>
+                    <td class="nombre">{{ fila.nombreCompleto }}</td>
+                    <td class="correo">{{ fila.correo }}</td>
+                    <td class="monto monto--destacado">{{ fila.cantidadOrdenes }}</td>
+                    <td class="monto">{{ colones(fila.montoTotalGastado) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="fila-total">
+                  <td colspan="4">Total Top {{ clientesMasOrdenes().length }} clientes</td>
+                  <td class="monto">{{ totalOrdenesClientes() }}</td>
+                  <td class="monto">{{ colones(totalGastadoClientes()) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          }
+        }
+      </div>
+    }
+  </section>
+}
