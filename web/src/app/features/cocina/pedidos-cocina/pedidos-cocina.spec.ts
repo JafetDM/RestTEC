@@ -6,7 +6,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { CocinaApi, ErrorCocina } from '../cocina-api';
 import { PedidoCocina } from '../cocina.models';
 import { CHEF_SESION_PRUEBA, OTRO_CHEF_PRUEBA, crearPedidosCocinaDePrueba } from '../datos-prueba';
-import { PedidosCocina } from './pedidos-cocina';
+import { PedidosCocina, RELOJ_MS } from './pedidos-cocina';
 
 /** CocinaApi de pruebas: devuelve lo que se configure y cuenta las llamadas. */
 class CocinaApiFalsa extends CocinaApi {
@@ -14,6 +14,9 @@ class CocinaApiFalsa extends CocinaApi {
   tomados: number[] = [];
   respuesta: () => Observable<PedidoCocina[]> = () => of([]);
   tomar: (idPedido: number) => Observable<PedidoCocina> = () =>
+    throwError(() => new Error('sin configurar'));
+  completados: string[] = [];
+  completar: (idPedido: number, idPlato: number) => Observable<PedidoCocina> = () =>
     throwError(() => new Error('sin configurar'));
 
   override pedidosActivos(): Observable<PedidoCocina[]> {
@@ -24,6 +27,11 @@ class CocinaApiFalsa extends CocinaApi {
   override tomarPedido(idPedido: number): Observable<PedidoCocina> {
     this.tomados.push(idPedido);
     return this.tomar(idPedido);
+  }
+
+  override completarPlato(idPedido: number, idPlato: number): Observable<PedidoCocina> {
+    this.completados.push(`${idPedido}-${idPlato}`);
+    return this.completar(idPedido, idPlato);
   }
 }
 
@@ -63,7 +71,9 @@ describe('PedidosCocina', () => {
   }
 
   const textos = (selector: string, raiz: ParentNode = dom) =>
-    Array.from(raiz.querySelectorAll(selector)).map((e) => e.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+    Array.from(raiz.querySelectorAll(selector)).map(
+      (e) => e.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    );
 
   const grupo = (tipo: string) => dom.querySelector(`.grupo[data-tipo="${tipo}"]`) as HTMLElement;
 
@@ -86,14 +96,23 @@ describe('PedidosCocina', () => {
     expect(textos('.tarjeta__datos', tarjeta)).toEqual(['Mesa 2 · 2 comensales']);
     expect(textos('.estado-pedido', tarjeta)).toEqual(['En preparación']);
     expect(textos('.tarjeta__hora .hace', tarjeta)).toEqual(['hace 12 min']);
-    expect(textos('.plato > span:first-child', tarjeta)).toEqual([
+    expect(textos('.control__nombre', tarjeta)).toEqual([
       '1 × Casado',
       '1 × Arroz con pollo',
       '2 × Cerveza nacional',
     ]);
     // Solo la cerveza está marcada como lista.
-    expect(textos('.plato--listo > span:first-child', tarjeta)).toEqual(['2 × Cerveza nacional']);
+    expect(textos('.control--listo .control__nombre', tarjeta)).toEqual(['2 × Cerveza nacional']);
     expect(textos('.plato__listo', tarjeta)).toEqual(['Listo']);
+
+    // En los grupos de otros chefs los platos se ven como lista simple, sin controles.
+    const ajena = grupo('OTRO_CHEF').querySelector('.tarjeta') as HTMLElement;
+    expect(textos('.plato > span:first-child', ajena)).toEqual([
+      '2 × Casado',
+      '2 × Refresco natural',
+      '1 × Tres leches',
+    ]);
+    expect(ajena.querySelector('.control')).toBeNull();
   });
 
   it('muestra el nombre del chef de la sesión debajo de "Mis pedidos"', async () => {
@@ -139,8 +158,7 @@ describe('PedidosCocina', () => {
   });
 
   describe('tomar pedido (AB#88)', () => {
-    const botones = () =>
-      Array.from(dom.querySelectorAll<HTMLButtonElement>('button.tomar'));
+    const botones = () => Array.from(dom.querySelectorAll<HTMLButtonElement>('button.tomar'));
 
     it('solo los pedidos sin asignar tienen el botón "Tomar pedido"', async () => {
       await iniciar(() => of(crearPedidosCocinaDePrueba(Date.now())));
@@ -164,7 +182,9 @@ describe('PedidosCocina', () => {
       expect(textos('.pedido-numero', grupo('MIOS'))).toEqual(['#1043', '#1044', '#1045']);
       const tarjeta = grupo('MIOS').querySelectorAll('.tarjeta')[2];
       expect(textos('.estado-pedido', tarjeta)).toEqual(['En preparación']);
-      expect(textos('.alert-success')).toEqual(['Tomaste el pedido #1045. Ya está en tus pedidos.']);
+      expect(textos('.alert-success')).toEqual([
+        'Tomaste el pedido #1045. Ya está en tus pedidos.',
+      ]);
     });
 
     it('mientras toma un pedido bloquea los botones y no permite tomar dos a la vez', async () => {
@@ -222,6 +242,137 @@ describe('PedidosCocina', () => {
       expect(mensaje).toBe('No se pudo tomar el pedido #1041. Intenta de nuevo.');
       expect(mensaje).not.toContain('500');
       expect(dom.querySelector('.alert-success')).toBeNull();
+    });
+  });
+
+  describe('control de tiempos por plato (AB#89)', () => {
+    const MINUTO = 60_000;
+    /** Pedido de la chef de la sesión hecho hace `minutos`, con un casado (20 min) y un café (5 min). */
+    function miPedido(minutos: number, ahora = Date.now()): PedidoCocina {
+      return {
+        idPedido: 2001,
+        fechaHora: new Date(ahora - minutos * MINUTO).toISOString(),
+        numeroMesa: 6,
+        comensales: 2,
+        chef: { ...CHEF_SESION_PRUEBA },
+        estado: 'EN_PREPARACION',
+        platos: [
+          { idPlato: 4, nombre: 'Casado', cantidad: 1, tiempoEstimado: 20, completado: false },
+          {
+            idPlato: 11,
+            nombre: 'Café chorreado',
+            cantidad: 1,
+            tiempoEstimado: 5,
+            completado: false,
+          },
+        ],
+      };
+    }
+    const controles = () => Array.from(grupo('MIOS').querySelectorAll<HTMLElement>('.control'));
+    const botonListo = (nombre: string) =>
+      grupo('MIOS').querySelector<HTMLButtonElement>(
+        `button[aria-label^="Confirmar que ${nombre}"]`,
+      )!;
+
+    afterEach(() => vi.useRealTimers());
+
+    it('muestra el tiempo restante, la barra y la hora estimada de fin de cada plato', async () => {
+      await iniciar(() => of([miPedido(8)]));
+      const [casado, cafe] = controles();
+      expect(textos('.control__restante', casado)).toEqual(['Faltan 12 min']);
+      expect(casado.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe(
+        '40',
+      );
+      expect(textos('.control__tiempo span:last-child', casado)[0]).toMatch(
+        /^20 min · fin \d{2}:\d{2}$/,
+      );
+      expect(casado.querySelector('.control__espera')).toBeNull();
+
+      // El café (5 min) ya cumplió su tiempo: queda esperando la confirmación del chef.
+      expect(textos('.control__restante', cafe)).toEqual(['Tiempo cumplido hace 3 min']);
+      expect(cafe.querySelector('.barra-tiempo--vencido')).not.toBeNull();
+      expect(textos('.control__espera', cafe)).toEqual(['Esperando que confirmes que está listo.']);
+    });
+
+    it('los tiempos avanzan solos sin recargar la página', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+      const ahora = Date.now();
+      await iniciar(() => of([miPedido(8, ahora)]));
+      expect(textos('.control__restante', controles()[0])).toEqual(['Faltan 12 min']);
+
+      vi.advanceTimersByTime(4 * RELOJ_MS); // 2 minutos
+      fixture.detectChanges();
+      expect(textos('.control__restante', controles()[0])).toEqual(['Faltan 10 min']);
+    });
+
+    it('al confirmar un plato queda marcado como listo y desaparece su botón', async () => {
+      await iniciar(() => of([miPedido(8)]));
+      api.completar = (id, idPlato) => {
+        const p = miPedido(8);
+        p.platos = p.platos.map((pl) =>
+          pl.idPlato === idPlato ? { ...pl, completado: true } : pl,
+        );
+        return of(p);
+      };
+
+      botonListo('Café chorreado').click();
+      await fixture.whenStable();
+
+      expect(api.completados).toEqual(['2001-11']);
+      expect(textos('.alert-success')).toEqual([
+        'Marcaste 1 × Café chorreado del pedido #2001 como listo.',
+      ]);
+      expect(textos('.control--listo .control__nombre')).toEqual(['1 × Café chorreado']);
+      expect(botonListo('Café chorreado')).toBeNull();
+      expect(botonListo('Casado')).not.toBeNull();
+    });
+
+    it('cuando el último plato queda listo, el pedido pasa a "Listo"', async () => {
+      const casiListo = miPedido(25);
+      casiListo.platos[1].completado = true;
+      await iniciar(() => of([casiListo]));
+      api.completar = () =>
+        of({
+          ...casiListo,
+          estado: 'LISTO',
+          platos: casiListo.platos.map((p) => ({ ...p, completado: true })),
+        });
+
+      botonListo('Casado').click();
+      await fixture.whenStable();
+
+      expect(textos('.alert-success')).toEqual(['El pedido #2001 está listo para entregar.']);
+      expect(textos('.estado-pedido', grupo('MIOS'))).toEqual(['Listo']);
+      expect(grupo('MIOS').querySelector('[role="progressbar"]')).toBeNull();
+    });
+
+    it('mientras confirma un plato bloquea los demás botones y evita el doble clic', async () => {
+      await iniciar(() => of([miPedido(8)]));
+      const pendiente = new Subject<PedidoCocina>();
+      api.completar = () => pendiente;
+
+      const casado = botonListo('Casado');
+      casado.click();
+      fixture.detectChanges();
+      expect(casado.querySelector('.spinner-border')).not.toBeNull();
+      expect(botonListo('Café chorreado').disabled).toBe(true);
+      expect(casado.disabled).toBe(true);
+      botonListo('Café chorreado').click();
+      expect(api.completados).toEqual(['2001-4']);
+
+      pendiente.error(new ErrorCocina('Casado ya estaba marcado como listo.'));
+      await fixture.whenStable();
+      expect(textos('.alert-warning')).toEqual(['Casado ya estaba marcado como listo.']);
+      expect(botonListo('Casado').disabled).toBe(false);
+    });
+
+    it('ante un error inesperado al confirmar muestra un mensaje sin detalles técnicos', async () => {
+      await iniciar(() => of([miPedido(8)]));
+      api.completar = () => throwError(() => new Error('HTTP 503'));
+      botonListo('Casado').click();
+      await fixture.whenStable();
+      expect(textos('.alert-warning')).toEqual(['No se pudo confirmar Casado. Intenta de nuevo.']);
+      expect(api.llamadas).toBe(2);
     });
   });
 });
