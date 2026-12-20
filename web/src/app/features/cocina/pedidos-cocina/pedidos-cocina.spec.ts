@@ -95,7 +95,7 @@ describe('PedidosCocina', () => {
     const tarjeta = grupo('MIOS').querySelectorAll('.tarjeta')[1];
     expect(textos('.tarjeta__datos', tarjeta)).toEqual(['Mesa 2 · 2 comensales']);
     expect(textos('.estado-pedido', tarjeta)).toEqual(['En preparación']);
-    expect(textos('.tarjeta__hora .hace', tarjeta)).toEqual(['hace 12 min']);
+    expect(textos('.tarjeta__hora .hace', tarjeta)).toEqual(['hace 22 min']);
     expect(textos('.control__nombre', tarjeta)).toEqual([
       '1 × Casado',
       '1 × Arroz con pollo',

@@ -75,7 +75,7 @@ export interface TiempoPlato {
 }
 
 /**
- * Tiempo restante de un plato del pedido (D-53).
+ * Tiempo restante de un plato del pedido (D-57).
  * La hora de fin sale de la fórmula del modelo: Hora_estimada_fin = Fecha_hora + Tiempo_estimado.
  * Devuelve `null` si la fecha del pedido no es válida, para que la vista nunca muestre "NaN".
  */

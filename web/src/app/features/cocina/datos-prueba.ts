@@ -1,11 +1,14 @@
-import { ChefPedido, PedidoCocina, PlatoCocina } from './cocina.models';
+import { crearPedidosDePrueba } from '../restaurante/pedidos/datos-prueba';
+import { ChefPedido, PedidoCocina } from './cocina.models';
 
 /**
- * Datos de prueba de la Vista Chef (US08).
+ * Datos de prueba de la Vista Chef (US08, AB#90).
  * Sprint 1: la vista se muestra con estos datos. En el Sprint 2 los reemplaza la API.
  *
- * Son los mismos pedidos sin entregar que ve el administrador del restaurante 1
- * (números, mesas, chefs y platos), para que las dos vistas cuenten la misma historia.
+ * Los pedidos se arman a partir de los del administrador del restaurante 1
+ * (`restaurante/pedidos/datos-prueba.ts`): son los mismos que todavía no se han entregado,
+ * con las mismas horas, mesas, chefs y platos. Así las dos vistas cuentan siempre la misma historia (D-58).
+ * La tabla de la sección US08 de docu/DOCU.md explica qué caso muestra cada pedido.
  */
 
 /** Chef de prueba que inicia sesión (`chef@resttec.test`, empleado 3 del restaurante 1). */
@@ -18,83 +21,64 @@ export const OTRO_CHEF_PRUEBA: ChefPedido = { idEmpleado: 4, nombre: 'Carlos Sol
 export const CHEFS_PRUEBA: readonly ChefPedido[] = [CHEF_SESION_PRUEBA, OTRO_CHEF_PRUEBA];
 
 /**
- * Nombre y tiempo de preparación base (minutos) de cada plato del menú de prueba.
- * Los ids coinciden con los del menú de la vista del restaurante.
+ * Tiempo estimado de preparación (minutos) de cada plato del menú de prueba.
+ * En el Sprint 2 lo calcula la API al generar el pedido, según los ingredientes del plato
+ * y los pedidos que ya tiene el chef. Aquí se usa el tiempo base del plato.
  */
-const PLATOS_COCINA: Readonly<Record<number, { nombre: string; tiempo: number }>> = {
-  1: { nombre: 'Arroz con pollo', tiempo: 25 },
-  2: { nombre: 'Sopa de albóndigas', tiempo: 30 },
-  3: { nombre: 'Gallo pinto', tiempo: 15 },
-  4: { nombre: 'Casado', tiempo: 20 },
-  5: { nombre: 'Olla de carne', tiempo: 45 },
-  6: { nombre: 'Sopa de mondongo', tiempo: 40 },
-  11: { nombre: 'Café chorreado', tiempo: 5 },
-  12: { nombre: 'Refresco natural', tiempo: 5 },
-  13: { nombre: 'Cerveza nacional', tiempo: 2 },
-  15: { nombre: 'Tres leches', tiempo: 5 },
+export const TIEMPO_ESTIMADO_PRUEBA: Readonly<Record<number, number>> = {
+  1: 25, // Arroz con pollo
+  2: 30, // Sopa de albóndigas
+  3: 15, // Gallo pinto
+  4: 20, // Casado
+  5: 45, // Olla de carne
+  6: 40, // Sopa de mondongo
+  11: 5, // Café chorreado
+  12: 5, // Refresco natural
+  13: 2, // Cerveza nacional
+  15: 5, // Tres leches
 };
 
-/** Arma un plato del pedido con su nombre y tiempo estimado. */
-function plato(idPlato: number, cantidad: number, completado: boolean): PlatoCocina {
-  const base = PLATOS_COCINA[idPlato];
-  return { idPlato, nombre: base.nombre, cantidad, tiempoEstimado: base.tiempo, completado };
+/** Chef de prueba a partir del nombre que guarda la vista del administrador. */
+function chefPorNombre(nombre: string | null): ChefPedido | null {
+  if (nombre === null) {
+    return null;
+  }
+  const chef = CHEFS_PRUEBA.find((c) => c.nombre === nombre);
+  if (!chef) {
+    throw new Error(`El chef de prueba "${nombre}" no está en CHEFS_PRUEBA.`);
+  }
+  return { ...chef };
 }
 
-/** Fecha ISO de hace `minutos` minutos. */
-function haceMinutos(ahora: number, minutos: number): string {
-  return new Date(ahora - minutos * 60_000).toISOString();
+/** Tiempo estimado de un plato; falla al cargar los datos si alguien agrega un plato sin tiempo. */
+function tiempoEstimado(idPlato: number): number {
+  const minutos = TIEMPO_ESTIMADO_PRUEBA[idPlato];
+  if (minutos === undefined) {
+    throw new Error(`El plato ${idPlato} no tiene tiempo estimado en TIEMPO_ESTIMADO_PRUEBA.`);
+  }
+  return minutos;
 }
 
 /**
- * Pedidos de prueba de la cocina, con horas relativas a `ahora` para que el tiempo
- * transcurrido se vea realista. Devuelve objetos nuevos en cada llamada.
+ * Pedidos de prueba de la cocina, con horas relativas a `ahora` para que los tiempos
+ * se vean realistas. Devuelve objetos nuevos en cada llamada.
  */
 export function crearPedidosCocinaDePrueba(ahora: number): PedidoCocina[] {
-  return [
-    {
-      idPedido: 1042,
-      fechaHora: haceMinutos(ahora, 25),
-      numeroMesa: 3,
-      comensales: 2,
-      chef: { ...OTRO_CHEF_PRUEBA },
-      estado: 'EN_PREPARACION',
-      platos: [plato(4, 2, true), plato(12, 2, true), plato(15, 1, false)],
-    },
-    {
-      idPedido: 1045,
-      fechaHora: haceMinutos(ahora, 3),
-      numeroMesa: 1,
-      comensales: 1,
-      chef: null,
-      estado: 'NO_REALIZADO',
-      platos: [plato(3, 1, false), plato(11, 1, false)],
-    },
-    {
-      idPedido: 1044,
-      fechaHora: haceMinutos(ahora, 12),
-      numeroMesa: 2,
-      comensales: 2,
-      chef: { ...CHEF_SESION_PRUEBA },
-      estado: 'EN_PREPARACION',
-      platos: [plato(4, 1, false), plato(1, 1, false), plato(13, 2, true)],
-    },
-    {
-      idPedido: 1043,
-      fechaHora: haceMinutos(ahora, 18),
-      numeroMesa: 4,
-      comensales: 2,
-      chef: { ...CHEF_SESION_PRUEBA },
-      estado: 'LISTO',
-      platos: [plato(2, 1, true), plato(3, 1, true), plato(11, 2, true)],
-    },
-    {
-      idPedido: 1041,
-      fechaHora: haceMinutos(ahora, 42),
-      numeroMesa: 8,
-      comensales: 6,
-      chef: null,
-      estado: 'NO_REALIZADO',
-      platos: [plato(3, 3, false), plato(4, 3, false), plato(12, 6, false)],
-    },
-  ];
+  return crearPedidosDePrueba(ahora)
+    .filter((pedido) => pedido.estado !== 'ENTREGADO')
+    .map((pedido) => ({
+      idPedido: pedido.idPedido,
+      fechaHora: pedido.fechaHora,
+      numeroMesa: pedido.numeroMesa,
+      comensales: pedido.comensales,
+      chef: chefPorNombre(pedido.chef),
+      estado: pedido.estado,
+      platos: pedido.platos.map((plato) => ({
+        idPlato: plato.idPlato,
+        nombre: plato.nombre,
+        cantidad: plato.cantidad,
+        tiempoEstimado: tiempoEstimado(plato.idPlato),
+        completado: plato.completado,
+      })),
+    }));
 }
