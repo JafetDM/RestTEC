@@ -1,6 +1,8 @@
+import FlechaRegreso from '../../componentes/FlechaRegreso';
+import BotonPresion from '../../componentes/BotonPresion';
 import { useRef, useState, type ReactNode } from 'react';
 import {
-  Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
+  Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView,
   StyleSheet, Text, View, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,7 +34,7 @@ function Selector({ etiqueta, valor, opciones, onChange, habilitado = true, erro
   return (
     <View style={estilos.campo}>
       <Text style={estilos.etiqueta}>{etiqueta}</Text>
-      <Pressable
+      <BotonPresion
         accessibilityRole="button"
         accessibilityLabel={etiqueta}
         accessibilityValue={{ text: valor || placeholder }}
@@ -43,25 +45,25 @@ function Selector({ etiqueta, valor, opciones, onChange, habilitado = true, erro
       >
         <Text style={[estilos.selector, !valor && estilos.placeholder]}>{valor || placeholder}</Text>
         <Text style={estilos.flecha}>▾</Text>
-      </Pressable>
+      </BotonPresion>
       {error && <Text style={estilos.error}>{error}</Text>}
       <Modal visible={abierto} transparent animationType="fade" onRequestClose={() => setAbierto(false)}>
         <View style={estilos.fondoModal}>
-          <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Cerrar selección" onPress={() => setAbierto(false)} />
+          <BotonPresion style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel="Cerrar selección" onPress={() => setAbierto(false)} />
           <View style={estilos.listaModal} accessibilityViewIsModal>
             <Text accessibilityRole="header" style={estilos.tituloModal}>{etiqueta.replace(' *', '')}</Text>
             <ScrollView keyboardShouldPersistTaps="handled">
               {opciones.map(opcion => (
-                <Pressable key={opcion} accessibilityRole="button" accessibilityState={{ selected: opcion === valor }}
+                <BotonPresion key={opcion} accessibilityRole="button" accessibilityState={{ selected: opcion === valor }}
                   onPress={() => seleccionar(opcion)} style={[estilos.opcion, opcion === valor && estilos.opcionSeleccionada]}>
                   <Text style={estilos.textoOpcion}>{opcion}</Text>
                   {opcion === valor && <Text style={estilos.flecha}>✓</Text>}
-                </Pressable>
+                </BotonPresion>
               ))}
             </ScrollView>
-            <Pressable accessibilityRole="button" style={estilos.enlace} onPress={() => setAbierto(false)}>
+            <BotonPresion accessibilityRole="button" style={estilos.enlace} onPress={() => setAbierto(false)}>
               <Text style={estilos.textoEnlace}>Cancelar</Text>
-            </Pressable>
+            </BotonPresion>
           </View>
         </View>
       </Modal>
@@ -84,7 +86,7 @@ interface PropsComunes {
 }
 
 type PropsFormulario = PropsComunes & (
-  { modo: 'registro' } | { modo: 'perfil'; cliente: DatosCliente; onEliminar: () => void }
+  { modo: 'registro' } | { modo: 'perfil'; cliente: DatosCliente; onEliminar: () => void; onVolver: () => void }
 );
 
 /** Formulario compartido por el alta y la actualización de los datos del cliente. */
@@ -169,10 +171,15 @@ export default function FormularioCliente(props: PropsFormulario) {
     <SafeAreaView style={estilos.seguro} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="light" />
       <View style={estilos.barra}>
-        <Text style={estilos.marca}>RestTEC</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={esPerfil ? 'Cerrar sesión' : 'Volver al inicio de sesión'} onPress={props.onSalir} disabled={guardando} style={estilos.volver}>
-          <Text style={estilos.textoVolver}>{esPerfil ? 'Cerrar sesión' : '‹ Volver'}</Text>
-        </Pressable>
+        {props.modo === 'perfil' ? (
+          <BotonPresion accessibilityRole="button" accessibilityLabel="Ir al inicio" disabled={guardando} onPress={props.onVolver} style={estilos.volver}>
+            <Text style={estilos.marca}>RestTEC</Text>
+          </BotonPresion>
+        ) : <Text style={estilos.marca}>RestTEC</Text>}
+        <BotonPresion accessibilityRole="button" accessibilityLabel={esPerfil ? 'Cerrar sesión' : 'Volver al inicio de sesión'} onPress={props.onSalir} disabled={guardando} style={estilos.volver}>
+          {!esPerfil && <FlechaRegreso color={colores.papel} />}
+          <Text style={estilos.textoVolver}>{esPerfil ? 'Cerrar sesión' : 'Volver'}</Text>
+        </BotonPresion>
       </View>
       <KeyboardAvoidingView style={estilos.cuerpo} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
@@ -182,6 +189,12 @@ export default function FormularioCliente(props: PropsFormulario) {
           keyboardDismissMode="on-drag"
         >
           <View style={estilos.encabezado}>
+            {props.modo === 'perfil' && (
+              <BotonPresion accessibilityRole="button" accessibilityLabel="Inicio" disabled={guardando} onPress={props.onVolver} style={[estilos.enlace, estilos.regreso]}>
+                <FlechaRegreso color={colores.verde} />
+                <Text style={estilos.textoEnlace}>Inicio</Text>
+              </BotonPresion>
+            )}
             <Text accessibilityRole="header" style={estilos.titulo}>{esPerfil ? 'Mi perfil' : 'Crea tu cuenta'}</Text>
             <Text style={estilos.descripcion}>{esPerfil ? 'Consulta y actualiza los datos de tu cuenta.' : 'Completa tus datos para hacer pedidos en RestTEC.'}</Text>
             <Text style={estilos.obligatorios}>* Campos obligatorios</Text>
@@ -224,16 +237,16 @@ export default function FormularioCliente(props: PropsFormulario) {
               <Campo key={indice} etiqueta={`Teléfono ${indice + 1}${indice === 0 ? ' *' : ''}`} value={telefono}
                 placeholder="8888 8888" keyboardType="phone-pad" onChangeText={valor => actualizar('telefonos', datos.telefonos.map((item, i) => i === indice ? valor : item))}
                 accion={datos.telefonos.length > 1 && (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Eliminar teléfono ${indice + 1}`} style={estilos.accionEntrada}
+                  <BotonPresion accessibilityRole="button" accessibilityLabel={`Eliminar teléfono ${indice + 1}`} style={estilos.accionEntrada}
                     onPress={() => actualizar('telefonos', datos.telefonos.filter((_, i) => i !== indice))}>
                     <Text style={estilos.quitar}>Quitar</Text>
-                  </Pressable>
+                  </BotonPresion>
                 )} />
             ))}
             {errores.telefonos && <Text style={estilos.error}>{errores.telefonos}</Text>}
-            <Pressable accessibilityRole="button" style={estilos.enlace} onPress={() => actualizar('telefonos', [...datos.telefonos, ''])}>
+            <BotonPresion accessibilityRole="button" style={estilos.enlace} onPress={() => actualizar('telefonos', [...datos.telefonos, ''])}>
               <Text style={estilos.textoEnlace}>+ Agregar otro teléfono</Text>
-            </Pressable>
+            </BotonPresion>
             <Campo etiqueta="Correo electrónico *" placeholder="correo@ejemplo.com" value={datos.correo} autoCapitalize="none"
               autoCorrect={false} keyboardType="email-address" autoComplete="email" onChangeText={valor => actualizar('correo', valor)} error={errores.correo} />
           </Seccion>
@@ -242,21 +255,21 @@ export default function FormularioCliente(props: PropsFormulario) {
             {esPerfil && <Text style={estilos.ayuda}>Deja estos campos vacíos para conservar tu contraseña actual.</Text>}
             <Campo etiqueta={esPerfil ? "Nueva contraseña" : "Contraseña *"} placeholder="Ingresa tu contraseña" value={datos.contrasena} secureTextEntry={!verContrasena}
               autoCapitalize="none" autoCorrect={false} autoComplete="new-password" error={errores.contrasena} onChangeText={valor => actualizar('contrasena', valor)}
-              accion={<Pressable accessibilityRole="button" accessibilityLabel={verContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'} style={estilos.accionEntrada}
-                onPress={() => setVerContrasena(actual => !actual)}><Text style={estilos.textoEnlace}>{verContrasena ? 'Ocultar' : 'Mostrar'}</Text></Pressable>} />
+              accion={<BotonPresion accessibilityRole="button" accessibilityLabel={verContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'} style={estilos.accionEntrada}
+                onPress={() => setVerContrasena(actual => !actual)}><Text style={estilos.textoEnlace}>{verContrasena ? 'Ocultar' : 'Mostrar'}</Text></BotonPresion>} />
             <Campo etiqueta={esPerfil ? "Confirmar nueva contraseña" : "Confirmar contraseña *"} placeholder="Repite tu contraseña" value={datos.confirmarContrasena}
               secureTextEntry={!verContrasena} autoCapitalize="none" autoCorrect={false} onChangeText={valor => actualizar('confirmarContrasena', valor)} error={errores.confirmarContrasena} />
           </Seccion>
 
-          <Pressable accessibilityRole="button" disabled={guardando} accessibilityState={{ disabled: guardando }} style={({ pressed }) => [estilos.boton, pressed && estilos.botonPulsado]} onPress={guardar}>
+          <BotonPresion accessibilityRole="button" disabled={guardando} accessibilityState={{ disabled: guardando }} style={({ pressed }) => [estilos.boton, pressed && estilos.botonPulsado]} onPress={guardar}>
             <Text style={estilos.textoBoton}>{guardando ? 'Guardando…' : esPerfil ? 'Guardar cambios' : 'Crear cuenta'}</Text>
-          </Pressable>
+          </BotonPresion>
           {esPerfil && (
             <Seccion titulo="Cuenta">
               <Text style={estilos.ayuda}>Al eliminar tu cuenta, se cerrará la sesión.</Text>
-              <Pressable accessibilityRole="button" disabled={guardando} style={estilos.botonEliminar} onPress={confirmarEliminacion}>
+              <BotonPresion accessibilityRole="button" disabled={guardando} style={estilos.botonEliminar} onPress={confirmarEliminacion}>
                 <Text style={estilos.textoEliminar}>Eliminar cuenta</Text>
-              </Pressable>
+              </BotonPresion>
             </Seccion>
           )}
         </ScrollView>
@@ -269,7 +282,7 @@ const estilos = StyleSheet.create({
   seguro: { flex: 1, backgroundColor: colores.oscuro },
   barra: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colores.verde, paddingHorizontal: 24, paddingVertical: 8, borderBottomWidth: 3, borderBottomColor: colores.amarillo },
   marca: { color: colores.amarillo, fontSize: 26, fontFamily: fuentes.extrabold, letterSpacing: -1 },
-  volver: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  volver: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4 },
   textoVolver: { color: colores.papel, fontSize: 15, fontFamily: fuentes.semibold },
   cuerpo: { flex: 1, backgroundColor: colores.fondo },
   desplazamiento: { flex: 1 },
@@ -300,6 +313,7 @@ const estilos = StyleSheet.create({
   ayuda: { fontFamily: fuentes.regular, fontSize: 13, lineHeight: 19, color: colores.suave },
   accionEntrada: { paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
   enlace: { minHeight: 38, justifyContent: 'center', alignSelf: 'flex-start' },
+  regreso: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   textoEnlace: { color: colores.verde, fontSize: 14, fontFamily: fuentes.bold },
   quitar: { color: colores.rojo, fontSize: 13, fontFamily: fuentes.semibold },
   boton: { minHeight: 54, borderRadius: 10, backgroundColor: colores.verde, justifyContent: 'center', alignItems: 'center', marginTop: 3 },

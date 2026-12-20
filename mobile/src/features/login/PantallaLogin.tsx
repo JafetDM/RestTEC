@@ -1,5 +1,6 @@
+import BotonPresion from '../../componentes/BotonPresion';
 import { useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Campo from '../../componentes/Campo';
@@ -72,20 +73,20 @@ export default function PantallaLogin({ onRegistro, onIniciarSesion }: Props) {
                     secureTextEntry={!verContrasena} autoCapitalize="none" autoCorrect={false} autoComplete="current-password" editable={!cargando}
                     error={errores.contrasena} onChangeText={valor => actualizar('contrasena', valor)} onSubmitEditing={iniciarSesion}
                     accion={
-                      <Pressable accessibilityRole="button" accessibilityLabel={verContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      <BotonPresion accessibilityRole="button" accessibilityLabel={verContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                         accessibilityState={{ expanded: verContrasena }} onPress={() => setVerContrasena(actual => !actual)} style={estilos.accionEntrada}>
                         <Text style={estilos.textoAccion}>{verContrasena ? 'Ocultar' : 'Mostrar'}</Text>
-                      </Pressable>
+                      </BotonPresion>
                     } />
                 </View>
-                <Pressable accessibilityRole="button" onPress={iniciarSesion} disabled={cargando} accessibilityState={{ disabled: cargando }} style={({ pressed }) => [estilos.boton, pressed && estilos.botonPulsado]}>
+                <BotonPresion accessibilityRole="button" onPress={iniciarSesion} disabled={cargando} accessibilityState={{ disabled: cargando }} style={({ pressed }) => [estilos.boton, pressed && estilos.botonPulsado]}>
                   <Text style={estilos.textoBoton}>{cargando ? 'Iniciando sesión…' : 'Iniciar sesión'}</Text>
-                </Pressable>
+                </BotonPresion>
                 <View style={estilos.registro}>
                   <Text style={estilos.ayuda}>¿Todavía no tienes cuenta?</Text>
-                  <Pressable accessibilityRole="button" onPress={onRegistro} disabled={cargando} style={estilos.enlace}>
+                  <BotonPresion accessibilityRole="button" onPress={onRegistro} disabled={cargando} style={estilos.enlace}>
                     <Text style={estilos.textoEnlace}>Crear una cuenta</Text>
-                  </Pressable>
+                  </BotonPresion>
                 </View>
               </View>
               <View style={estilos.bordeComanda} accessible={false}>
