@@ -9,6 +9,8 @@ import { BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-gr
 import PantallaLogin from './src/features/login/PantallaLogin';
 import PantallaRegistro from './src/features/registro/PantallaRegistro';
 import { colores } from './src/tema';
+import PantallaFeedback from './src/features/feedback/PantallaFeedback';
+import { crearFeedback, feedbackDelPedido, validarFeedback, type DatosFeedback, type Feedback } from './src/features/feedback/feedback.models';
 import PantallaInicio from './src/features/inicio/PantallaInicio';
 import PantallaMisPedidos, { type FiltroPedidos } from './src/features/pedidos/PantallaMisPedidos';
 import PantallaPerfil from './src/features/perfil/PantallaPerfil';
@@ -29,7 +31,7 @@ import type { DatosRegistro, ErroresRegistro } from './src/features/registro/reg
 
 /** Punto de entrada y navegación inicial de la aplicación móvil. */
 export default function App() {
-  const [pantalla, setPantalla] = useState<'login' | 'registro' | 'inicio' | 'misPedidos' | 'detallePedido' | 'perfil' | 'restaurantes' | 'mesas' | 'menu' | 'carrito' | 'confirmacion' | 'pedidoConfirmado'>('login');
+  const [pantalla, setPantalla] = useState<'login' | 'registro' | 'inicio' | 'misPedidos' | 'detallePedido' | 'feedback' | 'perfil' | 'restaurantes' | 'mesas' | 'menu' | 'carrito' | 'confirmacion' | 'pedidoConfirmado'>('login');
   const [restaurantesBase, setRestaurantes] = useState<Restaurante[]>(() => crearRestaurantesPrueba(Date.now()));
   const [ahora, setAhora] = useState(Date.now);
   const [idRestaurante, setIdRestaurante] = useState<number | null>(null);
@@ -38,6 +40,7 @@ export default function App() {
   const [carrito, setCarrito] = useState<LineaCarrito[]>([]);
   const [observaciones, setObservaciones] = useState('');
   const [pedidos, setPedidos] = useState<PedidoConfirmado[]>(() => crearPedidosPrueba(Date.now(), cuentaInicial.datos.cedula));
+  const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
   const [filtroPedidos, setFiltroPedidos] = useState<FiltroPedidos>('ACTIVOS');
   const [idPedidoConfirmado, setIdPedidoConfirmado] = useState<number | null>(null);
   const confirmando = useRef(false);
@@ -61,6 +64,7 @@ export default function App() {
       else if (pantalla === 'carrito') setPantalla('menu');
       else if (pantalla === 'confirmacion') setPantalla('carrito');
       else if (pantalla === 'detallePedido') setPantalla('misPedidos');
+      else if (pantalla === 'feedback') setPantalla('detallePedido');
       else {
         setIdRestaurante(null);
         setIdPedidoConfirmado(null);
@@ -174,6 +178,20 @@ export default function App() {
     setPantalla('pedidoConfirmado');
   }
 
+  function guardarFeedback(pedido: PedidoConfirmado, datos: DatosFeedback): string | null {
+    if (!cuentaSesion) return 'Inicia sesión para guardar tu calificación.';
+    const cedula = cuentaSesion.datos.cedula;
+    const error = validarFeedback(pedido, cedula, datos, feedbacks);
+    if (error) return error;
+    const instante = Date.now();
+    setFeedbacks(actual => {
+      if (validarFeedback(pedido, cedula, datos, actual)) return actual;
+      const id = Math.max(0, ...actual.map(item => item.idFeedback)) + 1;
+      return [...actual, crearFeedback(id, pedido, datos, instante)];
+    });
+    return null;
+  }
+
   if (!fuentesCargadas && !errorFuentes) {
     return <View style={estilos.carga}><ActivityIndicator color={colores.amarillo} size="large" /></View>;
   }
@@ -198,10 +216,17 @@ export default function App() {
         case 'perfil':
           return <PantallaPerfil cliente={cuentaSesion.datos} onGuardar={guardarPerfil} onEliminar={eliminarPerfil}
             onCerrarSesion={cerrarSesion} onVolver={volverInicio} />;
+        case 'feedback': {
+          const pedido = pedidos.find(item => item.idPedido === idPedidoConfirmado && item.cedulaCliente === cuentaSesion.datos.cedula);
+          if (pedido?.estado === 'ENTREGADO') return <PantallaFeedback pedido={pedido} feedbacks={feedbackDelPedido(feedbacks, pedido)}
+            onGuardar={datos => guardarFeedback(pedido, datos)} onVolver={() => setPantalla('detallePedido')} onInicio={volverInicio} />;
+          break;
+        }
         case 'pedidoConfirmado':
         case 'detallePedido': {
           const pedido = pedidos.find(item => item.idPedido === idPedidoConfirmado && item.cedulaCliente === cuentaSesion.datos.cedula);
-          if (pedido) return <PantallaPedidoConfirmado pedido={pedido} ahora={ahora} onInicio={volverInicio} desdeMisPedidos={pantalla === 'detallePedido'}
+          if (pedido) return <PantallaPedidoConfirmado pedido={pedido} ahora={ahora} onInicio={volverInicio} desdeMisPedidos={pantalla === 'detallePedido'} feedbacks={feedbackDelPedido(feedbacks, pedido)}
+            onFeedback={pedido.estado === 'ENTREGADO' ? () => setPantalla('feedback') : undefined}
             onFinalizar={pantalla === 'detallePedido' ? () => setPantalla('misPedidos') : volverRestaurantes} />;
           break;
         }
