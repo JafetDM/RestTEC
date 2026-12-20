@@ -8,16 +8,40 @@ export interface PlatoPedido extends LineaCarrito {
   tiempoPreparacion: number;
 }
 
-/** Pedido local de prueba, pendiente de asignación a un chef. */
+/** Estados de PEDIDO, compartidos con la vista web de cocina. */
+export type EstadoPedido = 'NO_REALIZADO' | 'EN_PREPARACION' | 'LISTO' | 'ENTREGADO';
+
+/** Pedido registrado en memoria durante el Sprint 1. */
 export interface PedidoConfirmado {
   idPedido: number;
   cedulaCliente: string;
   fechaHora: string;
-  estado: 'PENDIENTE';
+  estado: EstadoPedido;
   restaurante: string;
   seleccion: SeleccionMesa;
   platos: PlatoPedido[];
   observaciones: string;
+}
+
+/** Nombre del estado que verá el cliente. */
+export function etiquetaEstado(estado: EstadoPedido): string {
+  const etiquetas: Record<EstadoPedido, string> = {
+    NO_REALIZADO: 'Pendiente de preparación',
+    EN_PREPARACION: 'En preparación',
+    LISTO: 'Listo',
+    ENTREGADO: 'Entregado',
+  };
+  return etiquetas[estado] ?? etiquetas.NO_REALIZADO;
+}
+
+/** Un pedido permanece activo hasta que se entrega. */
+export function esPedidoActivo(pedido: PedidoConfirmado): boolean {
+  return pedido.estado !== 'ENTREGADO';
+}
+
+/** Importe calculado con los precios guardados al confirmar. */
+export function totalPedido(pedido: PedidoConfirmado): number {
+  return pedido.platos.reduce((suma, plato) => suma + plato.precio * plato.cantidad, 0);
 }
 
 /** Valida la selección vigente y todas las líneas antes de generar el pedido. */
@@ -46,7 +70,7 @@ export function crearPedido(idPedido: number, cedulaCliente: string, restaurante
   return {
     idPedido, cedulaCliente, restaurante: restaurante.nombre,
     fechaHora: seleccion.modalidad === 'RESERVA' ? seleccion.periodo.desde : new Date(ahora).toISOString(),
-    estado: 'PENDIENTE',
+    estado: 'NO_REALIZADO',
     observaciones: observaciones.trim(),
     seleccion: { ...seleccion, periodo: { ...seleccion.periodo } },
     platos: carrito.map(linea => {
@@ -62,8 +86,9 @@ export function aplicarPedidos(restaurantes: Restaurante[], pedidos: PedidoConfi
     ...restaurante,
     mesas: restaurante.mesas.map(mesa => ({
       ...mesa,
-      periodosDisponibles: mesa.periodosDisponibles.filter(periodo => !pedidos.some(({ seleccion }) =>
-        seleccion.idRestaurante === restaurante.idRestaurante
+      periodosDisponibles: mesa.periodosDisponibles.filter(periodo => !pedidos.some(({ seleccion, estado }) =>
+        estado !== 'ENTREGADO'
+        && seleccion.idRestaurante === restaurante.idRestaurante
         && seleccion.numeroMesa === mesa.numeroMesa
         && Date.parse(periodo.desde) < Date.parse(seleccion.periodo.hasta)
         && Date.parse(seleccion.periodo.desde) < Date.parse(periodo.hasta))),

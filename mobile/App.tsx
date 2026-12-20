@@ -10,13 +10,14 @@ import PantallaLogin from './src/features/login/PantallaLogin';
 import PantallaRegistro from './src/features/registro/PantallaRegistro';
 import { colores } from './src/tema';
 import PantallaInicio from './src/features/inicio/PantallaInicio';
-import PantallaMisPedidos from './src/features/pedidos/PantallaMisPedidos';
+import PantallaMisPedidos, { type FiltroPedidos } from './src/features/pedidos/PantallaMisPedidos';
 import PantallaPerfil from './src/features/perfil/PantallaPerfil';
 import PantallaRestaurantes from './src/features/restaurantes/PantallaRestaurantes';
 import PantallaMesas from './src/features/restaurantes/PantallaMesas';
 import PantallaMenu from './src/features/menu/PantallaMenu';
 import PantallaCarrito from './src/features/carrito/PantallaCarrito';
 import PantallaConfirmacion, { PantallaPedidoConfirmado } from './src/features/pedidos/PantallaConfirmacion';
+import { crearPedidosPrueba } from './src/features/pedidos/pedidos.datos-prueba';
 import { aplicarPedidos, crearPedido, validarPedido, type PedidoConfirmado } from './src/features/pedidos/pedidos.models';
 import { menuRestaurante } from './src/features/menu/menu.datos-prueba';
 import { agregarPlato, disminuirPlato, eliminarPlato, type LineaCarrito } from './src/features/menu/menu.models';
@@ -36,7 +37,8 @@ export default function App() {
   const [seleccionMesa, setSeleccionMesa] = useState<SeleccionMesa | null>(null);
   const [carrito, setCarrito] = useState<LineaCarrito[]>([]);
   const [observaciones, setObservaciones] = useState('');
-  const [pedidos, setPedidos] = useState<PedidoConfirmado[]>([]);
+  const [pedidos, setPedidos] = useState<PedidoConfirmado[]>(() => crearPedidosPrueba(Date.now(), cuentaInicial.datos.cedula));
+  const [filtroPedidos, setFiltroPedidos] = useState<FiltroPedidos>('ACTIVOS');
   const [idPedidoConfirmado, setIdPedidoConfirmado] = useState<number | null>(null);
   const confirmando = useRef(false);
   const restaurantes = aplicarPedidos(restaurantesBase, pedidos);
@@ -85,6 +87,7 @@ export default function App() {
     setRestaurantes(crearRestaurantesPrueba(instante));
     setAhora(instante);
     setCedulaSesion(cuenta.datos.cedula);
+    setFiltroPedidos('ACTIVOS');
     setPantalla('inicio');
     return true;
   }
@@ -162,7 +165,7 @@ export default function App() {
       return;
     }
     confirmando.current = true;
-    const pedido = crearPedido(2001 + pedidos.length, cuentaSesion.datos.cedula, restauranteSeleccionado, seleccionMesa, menu, carrito, instante, observaciones);
+    const pedido = crearPedido(Math.max(2000, ...pedidos.map(item => item.idPedido)) + 1, cuentaSesion.datos.cedula, restauranteSeleccionado, seleccionMesa, menu, carrito, instante, observaciones);
     setPedidos(actual => [...actual, pedido]);
     setIdPedidoConfirmado(pedido.idPedido);
     setCarrito([]);
@@ -183,9 +186,10 @@ export default function App() {
       switch (pantalla) {
         case 'inicio':
           return <PantallaInicio nombre={cuentaSesion.datos.nombre1} onRestaurantes={volverRestaurantes}
-            onPerfil={() => setPantalla('perfil')} onPedidos={() => setPantalla('misPedidos')} onCerrarSesion={cerrarSesion} />;
+            onPerfil={() => setPantalla('perfil')} onPedidos={() => { setFiltroPedidos('ACTIVOS'); setPantalla('misPedidos'); }} onCerrarSesion={cerrarSesion} />;
         case 'misPedidos':
           return <PantallaMisPedidos pedidos={pedidos.filter(item => item.cedulaCliente === cuentaSesion.datos.cedula)}
+            filtro={filtroPedidos} onFiltro={setFiltroPedidos}
             onInicio={volverInicio} onRestaurantes={volverRestaurantes} onVerPedido={id => {
               setIdPedidoConfirmado(id);
               setPantalla('detallePedido');

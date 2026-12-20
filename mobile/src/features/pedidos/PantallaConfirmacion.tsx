@@ -6,7 +6,7 @@ import { colores, fuentes } from '../../tema';
 import BarraCliente from '../restaurantes/BarraCliente';
 import { formatoPeriodo, type SeleccionMesa } from '../restaurantes/restaurantes.models';
 import { formatoPrecio, totalCarrito, type LineaCarrito, type PlatoMenu } from '../menu/menu.models';
-import type { PedidoConfirmado } from './pedidos.models';
+import { etiquetaEstado, totalPedido, type PedidoConfirmado } from './pedidos.models';
 
 interface Props {
   restaurante: string;
@@ -97,7 +97,7 @@ export default function PantallaConfirmacion({ restaurante, seleccion, capacidad
 
 /** Comprobante local del pedido generado correctamente. */
 export function PantallaPedidoConfirmado({ pedido, onFinalizar, onInicio, desdeMisPedidos = false }: { pedido: PedidoConfirmado; onFinalizar: () => void; onInicio: () => void; desdeMisPedidos?: boolean }) {
-  const total = pedido.platos.reduce((suma, plato) => suma + plato.precio * plato.cantidad, 0);
+  const total = totalPedido(pedido);
   return (
     <SafeAreaView style={estilos.seguro} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="light" />
@@ -109,7 +109,7 @@ export function PantallaPedidoConfirmado({ pedido, onFinalizar, onInicio, desdeM
           {!desdeMisPedidos && <Text style={[estilos.descripcion, estilos.centrado]}>Pedido de prueba registrado correctamente.</Text>}
           <Text style={[estilos.subtitulo, estilos.centrado]}>Pedido #{pedido.idPedido}</Text>
           <View style={estilos.filaPlato}>
-            <Text style={estilos.estado}>Pendiente de preparación</Text>
+            <Text style={estilos.estado}>{etiquetaEstado(pedido.estado)}</Text>
           </View>
           <Text style={estilos.restaurante}>{pedido.restaurante}</Text>
           <Text style={estilos.nombre}>Mesa {pedido.seleccion.numeroMesa} · {pedido.seleccion.comensales} {pedido.seleccion.comensales === 1 ? 'comensal' : 'comensales'}</Text>

@@ -87,7 +87,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
 | MongoDB (feedback) | — | No iniciado |
-| Móvil (React Native) | `mobile/` | US09 (AB#92–AB#95) implementada y probada con datos ficticios en Expo Go. US10 (AB#97–AB#100) implementada y probada con datos ficticios en el emulador. APK nativa pendiente. |
+| Móvil (React Native) | `mobile/` | US09 (AB#92–AB#95) implementada y probada con datos ficticios en Expo Go. US10 (AB#97–AB#100) implementada y probada con datos ficticios en el emulador. US11 en progreso, AB#102 implementada y probada. APK nativa pendiente. |
 
 ## 4. Seguimiento de User Stories
 
@@ -227,6 +227,14 @@ El proyecto se inicia desde `mobile/` con `npm run android`. La guía local est�
 **AB#100** (`mobile/src/features/pedidos/`): desde el carrito con al menos un plato se revisan el restaurante, la mesa, la modalidad, el periodo y el importe. Se pueden ajustar los comensales entre uno y la capacidad de la mesa, conservando el dato al regresar al carrito. Antes de confirmar se valida la disponibilidad actual o futura y las cantidades del menú. El pedido de prueba se registra una vez en memoria con identificador, cédula del cliente, fecha y hora del pedido, selección de mesa, platos con precios y cantidades, y estado pendiente de preparación. Se muestra un comprobante, se limpia el carrito y se excluyen de la disponibilidad los intervalos superpuestos en esa mesa. Las reservas futuras utilizan la hora de inicio seleccionada como fecha y hora del pedido. Se verificaron 21 comprobaciones de lógica, TypeScript y exportación Android. En el emulador se comprobó la confirmación inmediata, el bloqueo del carrito vacío, el límite de comensales, la conservación al regresar, el comprobante, la disponibilidad posterior y la limpieza del carrito. Los pedidos locales están preparados para US11. El envío a los chefs y la persistencia con SQLite y API corresponden al Sprint 2.
 
 **Mejoras de interacción tras AB#100**: el acceso lleva a un inicio personalizado con el primer nombre del cliente y las opciones Restaurantes, Mis pedidos y Mi perfil. El logo RestTEC permite regresar al inicio desde las vistas autenticadas, y las flechas de regreso utilizan la tipografía del sistema. Los botones proporcionan respuesta visual durante la pulsación, con un amarillo más oscuro en las acciones principales. Cada plato permite elegir la cantidad antes de agregarla al carrito, donde se acumula en una sola línea. La revisión del pedido incluye observaciones opcionales de preparación y alergias que se conservan al volver al carrito y se muestran en el comprobante. Mis pedidos lista los pedidos locales del cliente autenticado y permite consultar su detalle. El seguimiento en tiempo real y feedback se completarán en US11. Las observaciones se guardan solo en el modelo local de prueba y su incorporación al modelo de datos y API requiere acordarse con el equipo para Sprint 2. Se verificó en Android el inicio y la navegación, el color del botón durante la pulsación, la adición de tres unidades con una sola acción y las observaciones desde la revisión hasta el detalle del pedido. TypeScript y exportación Android correctos.
+
+### AB#101: US11 – Seguimiento de pedidos y feedback en la app móvil
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| AB#102 | Maquetar la lista de pedidos activos | Implementado y probado con datos ficticios |
+
+**AB#102** (`mobile/src/features/pedidos/`): Mis pedidos muestra por defecto los pedidos activos del cliente (pendientes, en preparación y listos) e incluye una pestaña para los entregados. Cada tarjeta muestra restaurante, mesa, comensales, periodo, importe y estado. Al abrir el detalle se conserva la pestaña seleccionada al regresar. Los estados usan los mismos identificadores que PEDIDO en la web (`NO_REALIZADO`, `EN_PREPARACION`, `LISTO`, `ENTREGADO`). Se incluyen tres pedidos activos y uno entregado de uso exclusivo de la cuenta de demostración, con precios del menú de cada restaurante. Los pedidos creados desde la app se añaden al mismo listado en memoria y las entregas no bloquean periodos de mesa. Se comprobaron el filtrado, los importes, la reserva, la navegación entre lista y detalle, la incorporación de un pedido nuevo, TypeScript y la exportación Android. Los porcentajes de preparación de cada plato se abordan en AB#103.
 
 ### US12 – Reportes gerenciales y generador de PDF con datos de prueba (completa)
 
