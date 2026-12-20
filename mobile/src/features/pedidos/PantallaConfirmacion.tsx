@@ -98,10 +98,12 @@ export default function PantallaConfirmacion({ restaurante, seleccion, capacidad
 }
 
 /** Comprobante local del pedido generado correctamente. */
-export function PantallaPedidoConfirmado({ pedido, ahora, onFinalizar, onInicio, desdeMisPedidos = false, feedbacks = [], onFeedback }: { pedido: PedidoConfirmado; ahora: number; onFinalizar: () => void; onInicio: () => void; desdeMisPedidos?: boolean; feedbacks?: Feedback[]; onFeedback?: () => void }) {
+export function PantallaPedidoConfirmado({ pedido, ahora, onFinalizar, onInicio, desdeMisPedidos = false, feedbacks = [], onFeedback, onVerEstado }: { pedido: PedidoConfirmado; ahora: number; onFinalizar: () => void; onInicio: () => void; desdeMisPedidos?: boolean; feedbacks?: Feedback[]; onFeedback?: () => void; onVerEstado?: () => void }) {
   const total = totalPedido(pedido);
   const pendientesFeedback = platosSinCalificar(pedido, feedbacks).length;
   const mostrarFeedback = desdeMisPedidos && pedido.estado === 'ENTREGADO' && Boolean(onFeedback);
+  const mostrarEstado = !desdeMisPedidos && Boolean(onVerEstado);
+  const mostrarSecundario = mostrarFeedback || mostrarEstado;
   return (
     <SafeAreaView style={estilos.seguro} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="light" />
@@ -143,15 +145,20 @@ export function PantallaPedidoConfirmado({ pedido, ahora, onFinalizar, onInicio,
           <Text style={estilos.resumenTitulo}>Total a pagar</Text>
           <Text style={estilos.total}>{formatoPrecio(total)}</Text>
         </View>
+        {mostrarEstado && (
+          <BotonPresion accessibilityRole="button" onPress={onVerEstado} colorPulsado={colores.amarilloPulsado} style={estilos.boton}>
+            <Text style={estilos.botonTexto}>Ver estado del pedido</Text>
+          </BotonPresion>
+        )}
         {mostrarFeedback && (
           <BotonPresion accessibilityRole="button" onPress={onFeedback} colorPulsado={colores.amarilloPulsado} style={estilos.boton}>
             <Text style={estilos.botonTexto}>{pendientesFeedback > 0 ? 'Calificar platos' : 'Ver calificaciones'}</Text>
           </BotonPresion>
         )}
         <BotonPresion accessibilityRole="button" onPress={onFinalizar}
-          colorPulsado={mostrarFeedback ? colores.borde : colores.amarilloPulsado}
-          style={[estilos.boton, mostrarFeedback && estilos.botonSecundario]}>
-          <Text style={[estilos.botonTexto, mostrarFeedback && estilos.textoSecundario]}>{desdeMisPedidos ? 'Volver a mis pedidos' : 'Volver a restaurantes'}</Text>
+          colorPulsado={mostrarSecundario ? colores.borde : colores.amarilloPulsado}
+          style={[estilos.boton, mostrarSecundario && estilos.botonSecundario]}>
+          <Text style={[estilos.botonTexto, mostrarSecundario && estilos.textoSecundario]}>{desdeMisPedidos ? 'Volver a mis pedidos' : 'Volver a restaurantes'}</Text>
         </BotonPresion>
       </View>
     </SafeAreaView>

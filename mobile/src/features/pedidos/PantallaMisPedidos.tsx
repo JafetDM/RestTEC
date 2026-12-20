@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import BotonPresion from '../../componentes/BotonPresion';
 import { colores, fuentes } from '../../tema';
+import { platosSinCalificar, type Feedback } from '../feedback/feedback.models';
 import { formatoPrecio } from '../menu/menu.models';
 import BarraCliente from '../restaurantes/BarraCliente';
 import { formatoPeriodo } from '../restaurantes/restaurantes.models';
@@ -10,6 +11,7 @@ import { etiquetaEstado, esPedidoActivo, totalPedido, type PedidoConfirmado } fr
 
 interface Props {
   pedidos: PedidoConfirmado[];
+  feedbacks: Feedback[];
   filtro: FiltroPedidos;
   onFiltro: (filtro: FiltroPedidos) => void;
   onInicio: () => void;
@@ -20,7 +22,7 @@ interface Props {
 export type FiltroPedidos = 'ACTIVOS' | 'ENTREGADOS';
 
 /** Pedidos del cliente, con acceso al estado actual y al historial de entregas. */
-export default function PantallaMisPedidos({ pedidos, filtro, onFiltro, onInicio, onRestaurantes, onVerPedido }: Props) {
+export default function PantallaMisPedidos({ pedidos, feedbacks, filtro, onFiltro, onInicio, onRestaurantes, onVerPedido }: Props) {
   const activos = pedidos.filter(esPedidoActivo);
   const entregados = pedidos.filter(pedido => !esPedidoActivo(pedido));
   const visibles = [...(filtro === 'ACTIVOS' ? activos : entregados)]
@@ -58,26 +60,32 @@ export default function PantallaMisPedidos({ pedidos, filtro, onFiltro, onInicio
               </BotonPresion>
             )}
           </View>
-        ) : visibles.map(pedido => (
-          <BotonPresion key={pedido.idPedido} accessibilityRole="button" accessibilityLabel={'Ver pedido ' + pedido.idPedido}
-            accessibilityHint={etiquetaEstado(pedido.estado)} onPress={() => onVerPedido(pedido.idPedido)}
-            colorPulsado={colores.borde} style={estilos.tarjeta}>
-            <View style={estilos.fila}>
-              <Text style={estilos.subtitulo}>Pedido #{pedido.idPedido}</Text>
-              <Text style={estilos.precio}>{formatoPrecio(totalPedido(pedido))}</Text>
-            </View>
-            <Text style={estilos.restaurante}>{pedido.restaurante}</Text>
-            <Text style={estilos.descripcion}>Mesa {pedido.seleccion.numeroMesa} · {pedido.seleccion.comensales} {pedido.seleccion.comensales === 1 ? 'comensal' : 'comensales'}</Text>
-            <Text style={estilos.descripcion}>{pedido.seleccion.modalidad === 'RESERVA' ? 'Reserva · ' : ''}{formatoPeriodo(pedido.seleccion.periodo)}</Text>
-            <View style={[estilos.fila, estilos.pieTarjeta]}>
-              <View style={[estilos.estado, pedido.estado === 'NO_REALIZADO' && estilos.pendiente,
-                pedido.estado === 'EN_PREPARACION' && estilos.preparacion, pedido.estado === 'ENTREGADO' && estilos.entregado]}>
-                <Text style={estilos.estadoTexto}>{etiquetaEstado(pedido.estado)}</Text>
+        ) : visibles.map(pedido => {
+          const entregado = pedido.estado === 'ENTREGADO';
+          const pendientes = entregado ? platosSinCalificar(pedido, feedbacks).length : 0;
+          const accion = entregado ? 'Ver detalle' : 'Ver avance';
+          return (
+            <BotonPresion key={pedido.idPedido} accessibilityRole="button" accessibilityLabel={'Ver pedido ' + pedido.idPedido}
+              accessibilityHint={etiquetaEstado(pedido.estado) + '. ' + accion} onPress={() => onVerPedido(pedido.idPedido)}
+              colorPulsado={colores.borde} style={estilos.tarjeta}>
+              <View style={estilos.fila}>
+                <Text style={estilos.subtitulo}>Pedido #{pedido.idPedido}</Text>
+                <Text style={estilos.precio}>{formatoPrecio(totalPedido(pedido))}</Text>
               </View>
-              <Text accessible={false} style={estilos.flecha}>→</Text>
-            </View>
-          </BotonPresion>
-        ))}
+              <Text style={estilos.restaurante}>{pedido.restaurante}</Text>
+              <Text style={estilos.descripcion}>Mesa {pedido.seleccion.numeroMesa} · {pedido.seleccion.comensales} {pedido.seleccion.comensales === 1 ? 'comensal' : 'comensales'}</Text>
+              <Text style={estilos.descripcion}>{pedido.seleccion.modalidad === 'RESERVA' ? 'Reserva · ' : ''}{formatoPeriodo(pedido.seleccion.periodo)}</Text>
+              <View style={[estilos.fila, estilos.pieTarjeta]}>
+                <View style={[estilos.estado, pedido.estado === 'NO_REALIZADO' && estilos.pendiente,
+                  pedido.estado === 'EN_PREPARACION' && estilos.preparacion, pedido.estado === 'ENTREGADO' && estilos.entregado]}>
+                  <Text style={estilos.estadoTexto}>{etiquetaEstado(pedido.estado)}</Text>
+                </View>
+                <Text style={estilos.accion}>{accion} →</Text>
+              </View>
+              {entregado && <Text style={estilos.descripcion}>{pedido.platos.length - pendientes} de {pedido.platos.length} platos calificados</Text>}
+            </BotonPresion>
+          );
+        })}
       </ScrollView>
     </SafeAreaView>
   );
@@ -105,7 +113,7 @@ const estilos = StyleSheet.create({
   preparacion: { backgroundColor: '#F9E8C3' },
   entregado: { backgroundColor: '#EDF0EE' },
   estadoTexto: { color: colores.oscuro, fontSize: 13, fontFamily: fuentes.semibold },
-  flecha: { color: colores.verde, fontSize: 20, lineHeight: 24, fontWeight: '600' },
+  accion: { color: colores.verde, fontSize: 14, lineHeight: 20, fontFamily: fuentes.semibold },
   boton: { backgroundColor: colores.amarillo, borderRadius: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   botonTexto: { color: colores.oscuro, fontSize: 16, fontFamily: fuentes.bold },
 });

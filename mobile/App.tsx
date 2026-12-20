@@ -49,6 +49,8 @@ export default function App() {
   const [cuentas, setCuentas] = useState<CuentaPrueba[]>([cuentaInicial]);
   const [cedulaSesion, setCedulaSesion] = useState<string | null>(null);
   const cuentaSesion = cuentas.find(cuenta => cuenta.datos.cedula === cedulaSesion);
+  const pedidosCliente = pedidos.filter(pedido => pedido.cedulaCliente === cuentaSesion?.datos.cedula);
+  const pedidoSeleccionado = pedidosCliente.find(pedido => pedido.idPedido === idPedidoConfirmado);
   const [fuentesCargadas, errorFuentes] = useFonts({
     BricolageGrotesque_400Regular,
     BricolageGrotesque_600SemiBold,
@@ -63,17 +65,10 @@ export default function App() {
       else if (pantalla === 'menu') setPantalla('mesas');
       else if (pantalla === 'carrito') setPantalla('menu');
       else if (pantalla === 'confirmacion') setPantalla('carrito');
-      else if (pantalla === 'detallePedido') setPantalla('misPedidos');
+      else if (pantalla === 'detallePedido') volverMisPedidos();
       else if (pantalla === 'feedback') setPantalla('detallePedido');
-      else {
-        setIdRestaurante(null);
-        setIdPedidoConfirmado(null);
-        setSeleccionMesa(null);
-        setCarrito([]);
-        setObservaciones('');
-        setComensales(1);
-        setPantalla(pantalla === 'mesas' || pantalla === 'pedidoConfirmado' ? 'restaurantes' : 'inicio');
-      }
+      else if (pantalla === 'mesas' || pantalla === 'pedidoConfirmado') volverRestaurantes();
+      else volverInicio();
       return true;
     });
     return () => suscripcion.remove();
@@ -113,14 +108,19 @@ export default function App() {
     return {};
   }
 
-  function cerrarSesion() {
-    setCedulaSesion(null);
+  function limpiarNavegacion() {
     setIdPedidoConfirmado(null);
     setIdRestaurante(null);
     setSeleccionMesa(null);
     setCarrito([]);
     setObservaciones('');
     setComensales(1);
+  }
+
+  function cerrarSesion() {
+    setCedulaSesion(null);
+    limpiarNavegacion();
+    setFiltroPedidos('ACTIVOS');
     setPantalla('login');
   }
 
@@ -131,26 +131,43 @@ export default function App() {
   }
 
   function seleccionarRestaurante(id: number) {
+    limpiarNavegacion();
     setIdRestaurante(id);
-    setComensales(1);
-    setSeleccionMesa(null);
-    setCarrito([]);
-    setObservaciones('');
     setPantalla('mesas');
   }
 
   function volverInicio() {
+    limpiarNavegacion();
     setPantalla('inicio');
   }
 
   function volverRestaurantes() {
-    setIdPedidoConfirmado(null);
-    setIdRestaurante(null);
-    setSeleccionMesa(null);
-    setCarrito([]);
-    setObservaciones('');
-    setComensales(1);
+    limpiarNavegacion();
     setPantalla('restaurantes');
+  }
+
+  function volverMisPedidos() {
+    limpiarNavegacion();
+    setPantalla('misPedidos');
+  }
+
+  function abrirMisPedidos() {
+    setFiltroPedidos('ACTIVOS');
+    volverMisPedidos();
+  }
+
+  function abrirDetallePedido(idPedido: number) {
+    const pedido = pedidosCliente.find(item => item.idPedido === idPedido);
+    if (!pedido) return;
+    limpiarNavegacion();
+    setIdPedidoConfirmado(idPedido);
+    setFiltroPedidos(pedido.estado === 'ENTREGADO' ? 'ENTREGADOS' : 'ACTIVOS');
+    setAhora(Date.now());
+    setPantalla('detallePedido');
+  }
+
+  function abrirFeedback() {
+    if (pedidoSeleccionado?.estado === 'ENTREGADO') setPantalla('feedback');
   }
 
   function revisarPedido() {
@@ -204,30 +221,27 @@ export default function App() {
       switch (pantalla) {
         case 'inicio':
           return <PantallaInicio nombre={cuentaSesion.datos.nombre1} onRestaurantes={volverRestaurantes}
-            onPerfil={() => setPantalla('perfil')} onPedidos={() => { setFiltroPedidos('ACTIVOS'); setPantalla('misPedidos'); }} onCerrarSesion={cerrarSesion} />;
+            onPerfil={() => setPantalla('perfil')} onPedidos={abrirMisPedidos} onCerrarSesion={cerrarSesion} />;
         case 'misPedidos':
-          return <PantallaMisPedidos pedidos={pedidos.filter(item => item.cedulaCliente === cuentaSesion.datos.cedula)}
+          return <PantallaMisPedidos pedidos={pedidosCliente} feedbacks={feedbacks.filter(item => item.cedulaCliente === cuentaSesion.datos.cedula)}
             filtro={filtroPedidos} onFiltro={setFiltroPedidos}
-            onInicio={volverInicio} onRestaurantes={volverRestaurantes} onVerPedido={id => {
-              setIdPedidoConfirmado(id);
-              setAhora(Date.now());
-              setPantalla('detallePedido');
-            }} />;
+            onInicio={volverInicio} onRestaurantes={volverRestaurantes} onVerPedido={abrirDetallePedido} />;
         case 'perfil':
           return <PantallaPerfil cliente={cuentaSesion.datos} onGuardar={guardarPerfil} onEliminar={eliminarPerfil}
             onCerrarSesion={cerrarSesion} onVolver={volverInicio} />;
         case 'feedback': {
-          const pedido = pedidos.find(item => item.idPedido === idPedidoConfirmado && item.cedulaCliente === cuentaSesion.datos.cedula);
+          const pedido = pedidoSeleccionado;
           if (pedido?.estado === 'ENTREGADO') return <PantallaFeedback pedido={pedido} feedbacks={feedbackDelPedido(feedbacks, pedido)}
             onGuardar={datos => guardarFeedback(pedido, datos)} onVolver={() => setPantalla('detallePedido')} onInicio={volverInicio} />;
           break;
         }
         case 'pedidoConfirmado':
         case 'detallePedido': {
-          const pedido = pedidos.find(item => item.idPedido === idPedidoConfirmado && item.cedulaCliente === cuentaSesion.datos.cedula);
+          const pedido = pedidoSeleccionado;
           if (pedido) return <PantallaPedidoConfirmado pedido={pedido} ahora={ahora} onInicio={volverInicio} desdeMisPedidos={pantalla === 'detallePedido'} feedbacks={feedbackDelPedido(feedbacks, pedido)}
-            onFeedback={pedido.estado === 'ENTREGADO' ? () => setPantalla('feedback') : undefined}
-            onFinalizar={pantalla === 'detallePedido' ? () => setPantalla('misPedidos') : volverRestaurantes} />;
+            onFeedback={pedido.estado === 'ENTREGADO' ? abrirFeedback : undefined}
+            onVerEstado={pantalla === 'pedidoConfirmado' ? () => abrirDetallePedido(pedido.idPedido) : undefined}
+            onFinalizar={pantalla === 'detallePedido' ? volverMisPedidos : volverRestaurantes} />;
           break;
         }
         case 'confirmacion':
