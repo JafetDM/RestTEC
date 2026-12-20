@@ -53,6 +53,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-42 | 2026-12-18 | La factura se ve en `/restaurante/facturas/:idFactura` con forma de tiquete e incluye el encabezado del restaurante, consecutivo, fecha, hora, pedido, mesa, cliente, platos con su subtotal y el monto total. Se imprime con el botón Imprimir; las reglas `@media print` de `styles.scss` ocultan la barra superior y los botones (clase `no-imprimir`). | El enunciado pide que la factura muestre fecha, hora, platos incluidos, monto total y consecutivo por restaurante. Se agregan restaurante, mesa y cliente porque una factura real los lleva. |
 | D-43 | 2026-12-18 | Los datos de prueba incluyen la factura N.º 57 del pedido 1038, que cuadra con lo que ese pedido ya tenía facturado (2 ollas de carne y 2 cafés). | Que los datos de prueba sean coherentes entre sí: lo facturado de un pedido siempre corresponde a facturas existentes. |
 | D-44 | 2026-12-18 | Los datos de prueba de la vista del restaurante viven en `pedidos/datos-prueba.ts`, separados de la lógica. Los precios salen de un único `MENU_PRUEBA` (como la relación OFRECE) y `datos-prueba.spec.ts` verifica que sigan siendo coherentes. | Que un mismo plato nunca tenga dos precios, que el estado de cada pedido corresponda a sus platos y que lo facturado cuadre con las facturas. Si alguien cambia los datos y rompe algo, la prueba lo avisa. |
+| D-45 | 2026-12-19 | Móvil en `mobile/`, con Expo SDK 58, React Native 0.88.2 y TypeScript en modo estricto. | Facilita pruebas en el emulador Android y permite compilar una APK con el SDK local. |
 
 ## 2. Entorno de desarrollo
 
@@ -73,7 +74,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
 | MongoDB (feedback) | — | No iniciado |
-| Móvil (React Native) | — | No iniciado |
+| Móvil (React Native) | `mobile/` | AB#92 implementada. Comprobación de tipos, exportación Android y ejecución de la pantalla inicial en el emulador mediante Expo Go verificadas. APK nativa pendiente. |
 
 ## 4. Seguimiento de User Stories
 
@@ -150,6 +151,14 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | #1045 | 1 | Pendiente | El más reciente: debe salir de último en la lista. |
 
 Facturas de prueba: la siguiente factura que se genere es la N.º 58.
+
+### AB#91: US09 – Vistas de registro e inicio de sesión en la app móvil
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| AB#92 | Crear el proyecto de la app móvil | Implementado y probado localmente en el emulador Android |
+
+El proyecto se inicia desde `mobile/` con `npm run android`. La guía local está en `mobile/README.md`.
 
 ## 5. Cómo ejecutar
 
