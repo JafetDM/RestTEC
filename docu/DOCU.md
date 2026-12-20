@@ -80,7 +80,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
 | MongoDB (feedback) | — | No iniciado |
-| Móvil (React Native) | `mobile/` | US09 (AB#92–AB#95) implementada y probada con datos ficticios en el emulador mediante Expo Go. Registro, login, edición y eliminación de cuentas integrados en memoria. APK nativa pendiente. |
+| Móvil (React Native) | `mobile/` | US09 (AB#92–AB#95) implementada y probada con datos ficticios en Expo Go. US10 en progreso, AB#97 implementada y probada en el emulador. APK nativa pendiente. |
 
 ## 4. Seguimiento de User Stories
 
@@ -171,9 +171,17 @@ El proyecto se inicia desde `mobile/` con `npm run android`. La guía local est�
 
 **AB#93** (`mobile/src/features/registro/`): formulario con cédula, nombres, apellidos, fecha de nacimiento, ubicación, teléfonos, correo y contraseña. Incluye confirmación de contraseña y opciones para ver u ocultar su contenido. Las listas de ubicación se filtran por la selección anterior y el usuario puede agregar y quitar teléfonos conservando al menos uno. El catálogo contiene ejemplos de las siete provincias. Se verificaron 12 casos de validación, selección de Cartago / La Unión / Tres Ríos, agregar y quitar teléfono, rechazo de campos obligatorios vacíos y confirmación de registro válido ficticio en el emulador. La creación de cuentas se integró posteriormente con el almacenamiento temporal de AB#95.
 
-**AB#94** (`mobile/src/features/login/`): formulario de correo y contraseña con validación de campos, control de visibilidad de contraseña y rechazo de credenciales incorrectas. El acceso conduce al perfil de la cuenta autenticada. La autenticación del API se integrará en el Sprint 2. La navegación permite ir al registro desde el login y regresar mediante el botón Volver o Atrás de Android. Se verificaron los casos de error y acceso correcto en el emulador y la exportación Android con las cuatro fuentes locales.
+**AB#94** (`mobile/src/features/login/`): formulario de correo y contraseña con validación de campos, control de visibilidad de contraseña y rechazo de credenciales incorrectas. El acceso conduce inicialmente al perfil de la cuenta autenticada en US09. Con AB#97 se abre la lista de restaurantes y se puede entrar al perfil desde ella. La autenticación del API se integrará en el Sprint 2. La navegación permite ir al registro desde el login y regresar mediante el botón Volver o Atrás de Android. Se verificaron los casos de error y acceso correcto en el emulador y la exportación Android con las cuatro fuentes locales.
 
 **AB#95** (`mobile/src/features/perfil/` y `mobile/src/features/cliente/`): permite consultar y modificar los datos de la cuenta, cambiar opcionalmente la contraseña, cerrar sesión y eliminar la cuenta con confirmación. El alta y la edición reutilizan `FormularioCliente`. Las cuentas de prueba se reinician al recargar la aplicación. Se verificaron 10 casos de validación y transformación, edición personal y nueva autenticación con la contraseña anterior, cambio de correo y contraseña, cancelación de eliminación, eliminación y rechazo del acceso posterior, y alta de una nueva cuenta seguida de acceso y cierre de sesión en el emulador. También se comprobó TypeScript y la exportación Android.
+
+### AB#96: US10 – Vistas de pedido y carrito en la app móvil
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| AB#97 | Maquetar la lista de restaurantes y mesas | Implementado y probado con datos ficticios |
+
+**AB#97** (`mobile/src/features/restaurantes/`): después del login se listan restaurantes, ubicación, capacidad y mesas libres ahora. La pantalla de mesas permite elegir una mesa para uso inmediato o un horario futuro de prueba, indicar los comensales, consultar la capacidad y el periodo de disponibilidad. El modelo de prueba contempla ambas modalidades de manera provisional; la duración de los periodos y la confirmación de una reservación quedan sujetas a la definición del equipo. Se conserva la selección de restaurante, mesa, comensales, modalidad e intervalo para las siguientes vistas de US10. Las mesas de Cartago Centro coinciden con los números ocupados de los pedidos de US07. Se verificaron 15 casos de disponibilidad, capacidad y horarios, selección inmediata, bloqueo por capacidad, selección de fecha y horario futuro, restaurante sin mesas libres ahora y navegación al perfil y de regreso. También se comprobó TypeScript y la exportación Android.
 
 ### US12 – Reportes gerenciales y generador de PDF con datos de prueba (completa)
 

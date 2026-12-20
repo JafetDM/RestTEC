@@ -10,13 +10,23 @@ import PantallaLogin from './src/features/login/PantallaLogin';
 import PantallaRegistro from './src/features/registro/PantallaRegistro';
 import { colores } from './src/tema';
 import PantallaPerfil from './src/features/perfil/PantallaPerfil';
+import PantallaRestaurantes from './src/features/restaurantes/PantallaRestaurantes';
+import PantallaMesas from './src/features/restaurantes/PantallaMesas';
+import { crearRestaurantesPrueba } from './src/features/restaurantes/restaurantes.datos-prueba';
+import type { Restaurante, SeleccionMesa } from './src/features/restaurantes/restaurantes.models';
 import { actualizarCuenta, autenticarClientePrueba, crearCuenta, cuentaInicial, validarUnicidad, type CuentaPrueba } from './src/features/cliente/cuentas.prueba';
 import type { CredencialesCliente } from './src/features/login/login.models';
 import type { DatosRegistro, ErroresRegistro } from './src/features/registro/registro.models';
 
 /** Punto de entrada y navegación inicial de la aplicación móvil. */
 export default function App() {
-  const [pantalla, setPantalla] = useState<'login' | 'registro' | 'perfil'>('login');
+  const [pantalla, setPantalla] = useState<'login' | 'registro' | 'perfil' | 'restaurantes' | 'mesas'>('login');
+  const [restaurantes, setRestaurantes] = useState<Restaurante[]>(() => crearRestaurantesPrueba(Date.now()));
+  const [ahora, setAhora] = useState(Date.now);
+  const [idRestaurante, setIdRestaurante] = useState<number | null>(null);
+  const [comensales, setComensales] = useState(1);
+  const [seleccionMesa, setSeleccionMesa] = useState<SeleccionMesa | null>(null);
+  const restauranteSeleccionado = restaurantes.find(restaurante => restaurante.idRestaurante === idRestaurante);
   const [cuentas, setCuentas] = useState<CuentaPrueba[]>([cuentaInicial]);
   const [cedulaSesion, setCedulaSesion] = useState<string | null>(null);
   const cuentaSesion = cuentas.find(cuenta => cuenta.datos.cedula === cedulaSesion);
@@ -28,19 +38,33 @@ export default function App() {
   });
 
   useEffect(() => {
-    if (pantalla !== 'registro') return;
+    if (pantalla !== 'registro' && pantalla !== 'perfil' && pantalla !== 'mesas') return;
     const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
-      setPantalla('login');
+      if (pantalla === 'registro') setPantalla('login');
+      else {
+        setIdRestaurante(null);
+        setSeleccionMesa(null);
+        setComensales(1);
+        setPantalla('restaurantes');
+      }
       return true;
     });
     return () => suscripcion.remove();
   }, [pantalla]);
 
+  useEffect(() => {
+    const temporizador = setInterval(() => setAhora(Date.now()), 30_000);
+    return () => clearInterval(temporizador);
+  }, []);
+
   async function iniciarSesion(credenciales: CredencialesCliente): Promise<boolean> {
     const cuenta = await autenticarClientePrueba(cuentas, credenciales);
     if (!cuenta) return false;
+    const instante = Date.now();
+    setRestaurantes(crearRestaurantesPrueba(instante));
+    setAhora(instante);
     setCedulaSesion(cuenta.datos.cedula);
-    setPantalla('perfil');
+    setPantalla('restaurantes');
     return true;
   }
 
@@ -63,6 +87,9 @@ export default function App() {
 
   function cerrarSesion() {
     setCedulaSesion(null);
+    setIdRestaurante(null);
+    setSeleccionMesa(null);
+    setComensales(1);
     setPantalla('login');
   }
 
@@ -72,19 +99,48 @@ export default function App() {
     Alert.alert('Cuenta eliminada', 'Se eliminó tu cuenta de prueba.');
   }
 
+  function seleccionarRestaurante(id: number) {
+    setIdRestaurante(id);
+    setComensales(1);
+    setSeleccionMesa(null);
+    setPantalla('mesas');
+  }
+
+  function volverRestaurantes() {
+    setIdRestaurante(null);
+    setSeleccionMesa(null);
+    setComensales(1);
+    setPantalla('restaurantes');
+  }
+
   if (!fuentesCargadas && !errorFuentes) {
     return <View style={estilos.carga}><ActivityIndicator color={colores.amarillo} size="large" /></View>;
   }
 
-  return (
-    <SafeAreaProvider>
-      {pantalla === 'perfil' && cuentaSesion
-        ? <PantallaPerfil cliente={cuentaSesion.datos} onGuardar={guardarPerfil} onEliminar={eliminarPerfil} onCerrarSesion={cerrarSesion} />
-        : pantalla === 'registro'
-          ? <PantallaRegistro onVolver={() => setPantalla('login')} onRegistrar={registrarCliente} />
-          : <PantallaLogin onRegistro={() => setPantalla('registro')} onIniciarSesion={iniciarSesion} />}
-    </SafeAreaProvider>
-  );
+  function contenido() {
+    if (pantalla === 'registro') {
+      return <PantallaRegistro onVolver={() => setPantalla('login')} onRegistrar={registrarCliente} />;
+    }
+    if (cuentaSesion) {
+      switch (pantalla) {
+        case 'perfil':
+          return <PantallaPerfil cliente={cuentaSesion.datos} onGuardar={guardarPerfil} onEliminar={eliminarPerfil}
+            onCerrarSesion={cerrarSesion} onVolver={volverRestaurantes} />;
+        case 'mesas':
+          if (restauranteSeleccionado) {
+            return <PantallaMesas restaurante={restauranteSeleccionado} ahora={ahora} comensales={comensales} seleccion={seleccionMesa}
+              onComensales={setComensales} onSeleccionar={setSeleccionMesa} onVolver={volverRestaurantes} />;
+          }
+          break;
+        case 'restaurantes':
+          return <PantallaRestaurantes restaurantes={restaurantes} ahora={ahora} onSeleccionar={seleccionarRestaurante}
+            onPerfil={() => setPantalla('perfil')} />;
+      }
+    }
+    return <PantallaLogin onRegistro={() => setPantalla('registro')} onIniciarSesion={iniciarSesion} />;
+  }
+
+  return <SafeAreaProvider>{contenido()}</SafeAreaProvider>;
 }
 
 const estilos = StyleSheet.create({

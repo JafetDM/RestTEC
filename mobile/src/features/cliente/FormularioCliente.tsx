@@ -84,7 +84,7 @@ interface PropsComunes {
 }
 
 type PropsFormulario = PropsComunes & (
-  { modo: 'registro' } | { modo: 'perfil'; cliente: DatosCliente; onEliminar: () => void }
+  { modo: 'registro' } | { modo: 'perfil'; cliente: DatosCliente; onEliminar: () => void; onVolver: () => void }
 );
 
 /** Formulario compartido por el alta y la actualización de los datos del cliente. */
@@ -182,6 +182,11 @@ export default function FormularioCliente(props: PropsFormulario) {
           keyboardDismissMode="on-drag"
         >
           <View style={estilos.encabezado}>
+            {props.modo === 'perfil' && (
+              <Pressable accessibilityRole="button" disabled={guardando} onPress={props.onVolver} style={estilos.enlace}>
+                <Text style={estilos.textoEnlace}>‹ Restaurantes</Text>
+              </Pressable>
+            )}
             <Text accessibilityRole="header" style={estilos.titulo}>{esPerfil ? 'Mi perfil' : 'Crea tu cuenta'}</Text>
             <Text style={estilos.descripcion}>{esPerfil ? 'Consulta y actualiza los datos de tu cuenta.' : 'Completa tus datos para hacer pedidos en RestTEC.'}</Text>
             <Text style={estilos.obligatorios}>* Campos obligatorios</Text>
