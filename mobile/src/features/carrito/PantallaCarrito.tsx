@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import BotonPresion from '../../componentes/BotonPresion';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colores, fuentes } from '../../tema';
@@ -15,16 +16,18 @@ interface Props {
   onDisminuir: (idPlato: number) => void;
   onEliminar: (idPlato: number) => void;
   onVolver: () => void;
+  onInicio: () => void;
+  onContinuar: () => void;
 }
 
 /** Permite revisar y editar el carrito del restaurante antes de confirmar un pedido. */
-export default function PantallaCarrito({ restaurante, seleccion, menu, carrito, onAgregar, onDisminuir, onEliminar, onVolver }: Props) {
+export default function PantallaCarrito({ restaurante, seleccion, menu, carrito, onAgregar, onDisminuir, onEliminar, onVolver, onInicio, onContinuar }: Props) {
   const cantidadTotal = carrito.reduce((total, linea) => total + linea.cantidad, 0);
 
   return (
     <SafeAreaView style={estilos.seguro} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="light" />
-      <BarraCliente accion="‹ Menú" onAccion={onVolver} />
+      <BarraCliente regreso accion="Menú" onAccion={onVolver} onInicio={onInicio} />
       <ScrollView style={estilos.cuerpo} contentContainerStyle={estilos.contenido}>
         <View style={estilos.encabezado}>
           <Text accessibilityRole="header" style={estilos.titulo}>Tu carrito</Text>
@@ -38,9 +41,9 @@ export default function PantallaCarrito({ restaurante, seleccion, menu, carrito,
           <View style={estilos.tarjeta}>
             <Text style={estilos.nombre}>Tu carrito está vacío</Text>
             <Text style={estilos.descripcion}>Agrega platos desde el menú del restaurante.</Text>
-            <Pressable accessibilityRole="button" onPress={onVolver} style={estilos.botonMenu}>
+            <BotonPresion accessibilityRole="button" onPress={onVolver} colorPulsado={colores.amarilloPulsado} style={estilos.botonMenu}>
               <Text style={estilos.botonMenuTexto}>Explorar menú</Text>
-            </Pressable>
+            </BotonPresion>
           </View>
         ) : (
           <>
@@ -59,21 +62,21 @@ export default function PantallaCarrito({ restaurante, seleccion, menu, carrito,
                   </View>
                   <View style={estilos.acciones}>
                     <View style={estilos.contador}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={'Disminuir cantidad de ' + plato.nombre}
+                      <BotonPresion accessibilityRole="button" accessibilityLabel={'Disminuir cantidad de ' + plato.nombre}
                         accessibilityState={{ disabled: linea.cantidad <= 1 }} disabled={linea.cantidad <= 1}
                         onPress={() => onDisminuir(linea.idPlato)} style={[estilos.paso, linea.cantidad <= 1 && estilos.pasoDeshabilitado]}>
                         <Text style={estilos.pasoTexto}>−</Text>
-                      </Pressable>
+                      </BotonPresion>
                       <Text accessibilityLabel={linea.cantidad + ' unidades de ' + plato.nombre} style={estilos.numero}>{linea.cantidad}</Text>
-                      <Pressable accessibilityRole="button" accessibilityLabel={'Aumentar cantidad de ' + plato.nombre}
+                      <BotonPresion accessibilityRole="button" accessibilityLabel={'Aumentar cantidad de ' + plato.nombre}
                         onPress={() => onAgregar(linea.idPlato)} style={estilos.paso}>
                         <Text style={estilos.pasoTexto}>+</Text>
-                      </Pressable>
+                      </BotonPresion>
                     </View>
-                    <Pressable accessibilityRole="button" accessibilityLabel={'Eliminar ' + plato.nombre}
+                    <BotonPresion accessibilityRole="button" accessibilityLabel={'Eliminar ' + plato.nombre}
                       onPress={() => onEliminar(linea.idPlato)} style={estilos.eliminar}>
                       <Text style={estilos.eliminarTexto}>Eliminar</Text>
-                    </Pressable>
+                    </BotonPresion>
                   </View>
                 </View>
               );
@@ -89,6 +92,10 @@ export default function PantallaCarrito({ restaurante, seleccion, menu, carrito,
           </View>
           <Text style={estilos.total}>{formatoPrecio(totalCarrito(menu, carrito))}</Text>
         </View>
+        <BotonPresion accessibilityRole="button" disabled={carrito.length === 0} accessibilityState={{ disabled: carrito.length === 0 }}
+          onPress={onContinuar} colorPulsado={colores.amarilloPulsado} style={[estilos.botonMenu, carrito.length === 0 && estilos.pasoDeshabilitado]}>
+          <Text style={estilos.botonMenuTexto}>Revisar pedido →</Text>
+        </BotonPresion>
       </View>
     </SafeAreaView>
   );

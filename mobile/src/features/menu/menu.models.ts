@@ -15,12 +15,13 @@ export interface LineaCarrito {
   cantidad: number;
 }
 
-/** Suma una unidad al plato, conservando una sola línea por identificador. */
-export function agregarPlato(carrito: LineaCarrito[], idPlato: number): LineaCarrito[] {
+/** Suma la cantidad elegida al plato, conservando una sola línea por identificador. */
+export function agregarPlato(carrito: LineaCarrito[], idPlato: number, cantidad = 1): LineaCarrito[] {
+  if (!Number.isSafeInteger(cantidad) || cantidad < 1) return carrito;
   const linea = carrito.find(item => item.idPlato === idPlato);
   return linea
-    ? carrito.map(item => item.idPlato === idPlato ? { ...item, cantidad: item.cantidad + 1 } : item)
-    : [...carrito, { idPlato, cantidad: 1 }];
+    ? carrito.map(item => item.idPlato === idPlato ? { ...item, cantidad: item.cantidad + cantidad } : item)
+    : [...carrito, { idPlato, cantidad }];
 }
 
 /** Resta una unidad, manteniendo al menos una por línea hasta que se elimine. */

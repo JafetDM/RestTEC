@@ -1,5 +1,6 @@
+import BotonPresion from '../../componentes/BotonPresion';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colores, fuentes } from '../../tema';
@@ -14,11 +15,12 @@ interface Props {
   onComensales: (cantidad: number) => void;
   onSeleccionar: (seleccion: SeleccionMesa | null) => void;
   onVolver: () => void;
+  onInicio: () => void;
   onContinuar: () => void;
 }
 
 /** Selección de una mesa disponible ahora o para un horario futuro de prueba. */
-export default function PantallaMesas({ restaurante, ahora, comensales, seleccion, onComensales, onSeleccionar, onVolver, onContinuar }: Props) {
+export default function PantallaMesas({ restaurante, ahora, comensales, seleccion, onComensales, onSeleccionar, onVolver, onInicio, onContinuar }: Props) {
   const [modalidad, setModalidad] = useState<ModalidadMesa>(seleccion?.modalidad ?? 'AHORA');
   const [dia, setDia] = useState(seleccion?.modalidad === 'RESERVA' ? diaPeriodo(seleccion.periodo) : '');
   const [inicio, setInicio] = useState(seleccion?.modalidad === 'RESERVA' ? seleccion.periodo.desde : '');
@@ -66,7 +68,7 @@ export default function PantallaMesas({ restaurante, ahora, comensales, seleccio
   return (
     <SafeAreaView style={estilos.seguro} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="light" />
-      <BarraCliente accion="‹ Restaurantes" onAccion={onVolver} />
+      <BarraCliente regreso accion="Restaurantes" onAccion={onVolver} onInicio={onInicio} />
       <ScrollView style={estilos.cuerpo} contentContainerStyle={estilos.contenido}>
         <View style={estilos.encabezado}>
           <Text accessibilityRole="header" style={estilos.titulo}>Elige tu mesa</Text>
@@ -77,10 +79,10 @@ export default function PantallaMesas({ restaurante, ahora, comensales, seleccio
           <Text style={estilos.subtitulo}>¿Cuándo deseas ir?</Text>
           <View style={estilos.segmentos}>
             {(['AHORA', 'RESERVA'] as const).map(opcion => (
-              <Pressable key={opcion} accessibilityRole="button" accessibilityState={{ selected: modalidad === opcion }}
+              <BotonPresion key={opcion} accessibilityRole="button" accessibilityState={{ selected: modalidad === opcion }}
                 onPress={() => cambiarModalidad(opcion)} style={[estilos.segmento, modalidad === opcion && estilos.segmentoActivo]}>
                 <Text style={[estilos.chipTexto, modalidad === opcion && estilos.chipTextoActivo]}>{opcion === 'AHORA' ? 'Ahora' : 'Reservar'}</Text>
-              </Pressable>
+              </BotonPresion>
             ))}
           </View>
           {modalidad === 'RESERVA' && (
@@ -88,19 +90,19 @@ export default function PantallaMesas({ restaurante, ahora, comensales, seleccio
               <Text style={estilos.etiqueta}>Fecha</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.chips}>
                 {dias.map(opcion => (
-                  <Pressable key={opcion} accessibilityRole="button" accessibilityState={{ selected: opcion === diaActual }} onPress={() => cambiarDia(opcion)}
+                  <BotonPresion key={opcion} accessibilityRole="button" accessibilityState={{ selected: opcion === diaActual }} onPress={() => cambiarDia(opcion)}
                     style={[estilos.chip, opcion === diaActual && estilos.chipActivo]}>
                     <Text style={[estilos.chipTexto, opcion === diaActual && estilos.chipTextoActivo]}>{opcion}</Text>
-                  </Pressable>
+                  </BotonPresion>
                 ))}
               </ScrollView>
               <Text style={estilos.etiqueta}>Horario disponible</Text>
               <View style={estilos.chipsHorarios}>
                 {horarios.map(opcion => (
-                  <Pressable key={opcion.desde} accessibilityRole="button" accessibilityState={{ selected: opcion.desde === horario?.desde }} onPress={() => { setInicio(opcion.desde); onSeleccionar(null); }}
+                  <BotonPresion key={opcion.desde} accessibilityRole="button" accessibilityState={{ selected: opcion.desde === horario?.desde }} onPress={() => { setInicio(opcion.desde); onSeleccionar(null); }}
                     style={[estilos.chip, opcion.desde === horario?.desde && estilos.chipActivo]}>
                     <Text style={[estilos.chipTexto, opcion.desde === horario?.desde && estilos.chipTextoActivo]}>{horasPeriodo(opcion)}</Text>
-                  </Pressable>
+                  </BotonPresion>
                 ))}
               </View>
               {horarios.length === 0 && <Text style={estilos.descripcion}>No hay horarios de reserva de prueba disponibles.</Text>}
@@ -112,13 +114,13 @@ export default function PantallaMesas({ restaurante, ahora, comensales, seleccio
               <Text style={estilos.descripcion}>Personas que ocuparán la mesa.</Text>
             </View>
             <View style={estilos.contador}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Disminuir comensales" disabled={comensales <= 1} onPress={() => cambiarComensales(comensales - 1)} style={[estilos.paso, comensales <= 1 && estilos.pasoDeshabilitado]}>
+              <BotonPresion accessibilityRole="button" accessibilityLabel="Disminuir comensales" disabled={comensales <= 1} onPress={() => cambiarComensales(comensales - 1)} style={[estilos.paso, comensales <= 1 && estilos.pasoDeshabilitado]}>
                 <Text style={estilos.pasoTexto}>−</Text>
-              </Pressable>
+              </BotonPresion>
               <Text accessibilityLabel={`${comensales} comensales`} style={estilos.numero}>{comensales}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Aumentar comensales" disabled={comensales >= maxComensales} onPress={() => cambiarComensales(comensales + 1)} style={[estilos.paso, comensales >= maxComensales && estilos.pasoDeshabilitado]}>
+              <BotonPresion accessibilityRole="button" accessibilityLabel="Aumentar comensales" disabled={comensales >= maxComensales} onPress={() => cambiarComensales(comensales + 1)} style={[estilos.paso, comensales >= maxComensales && estilos.pasoDeshabilitado]}>
                 <Text style={estilos.pasoTexto}>+</Text>
-              </Pressable>
+              </BotonPresion>
             </View>
           </View>
         </View>
@@ -138,7 +140,7 @@ export default function PantallaMesas({ restaurante, ahora, comensales, seleccio
           const habilitada = capacidadSuficiente(mesa, comensales);
           const seleccionada = elegida?.mesa.numeroMesa === mesa.numeroMesa;
           return (
-            <Pressable key={mesa.numeroMesa} accessibilityRole="button" accessibilityLabel={`Mesa ${mesa.numeroMesa}`}
+            <BotonPresion key={mesa.numeroMesa} accessibilityRole="button" accessibilityLabel={`Mesa ${mesa.numeroMesa}`}
               accessibilityHint={`${mesa.capacidad} personas, ${formatoPeriodo(periodo)}${habilitada ? '' : ', capacidad insuficiente'}`}
               accessibilityState={{ disabled: !habilitada, selected: seleccionada }} disabled={!habilitada}
               onPress={() => onSeleccionar({ idRestaurante: restaurante.idRestaurante, numeroMesa: mesa.numeroMesa, comensales, modalidad, periodo })}
@@ -151,7 +153,7 @@ export default function PantallaMesas({ restaurante, ahora, comensales, seleccio
                 <Text style={[estilos.estado, !habilitada && estilos.sinCapacidad]}>{seleccionada ? '✓ Seleccionada' : habilitada ? 'Disponible' : 'Capacidad insuficiente'}</Text>
               </View>
               <Text style={estilos.periodo}>{formatoPeriodo(periodo)}</Text>
-            </Pressable>
+            </BotonPresion>
           );
         })}
       </ScrollView>
@@ -161,9 +163,9 @@ export default function PantallaMesas({ restaurante, ahora, comensales, seleccio
             <Text style={estilos.resumenTitulo}>Mesa {elegida.mesa.numeroMesa} seleccionada</Text>
             <Text style={estilos.resumenTexto}>{comensales} {comensales === 1 ? 'comensal' : 'comensales'} · {formatoPeriodo(elegida.periodo)}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={onContinuar} style={estilos.continuar}>
+          <BotonPresion accessibilityRole="button" onPress={onContinuar} colorPulsado={colores.amarilloPulsado} style={estilos.continuar}>
             <Text style={estilos.continuarTexto}>Continuar al menú →</Text>
-          </Pressable>
+          </BotonPresion>
         </View>
       )}
     </SafeAreaView>

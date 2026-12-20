@@ -1,5 +1,6 @@
+import BotonPresion from '../../componentes/BotonPresion';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colores, fuentes } from '../../tema';
@@ -12,14 +13,16 @@ interface Props {
   seleccion: SeleccionMesa;
   menu: PlatoMenu[];
   carrito: LineaCarrito[];
-  onAgregar: (idPlato: number) => void;
+  onAgregar: (idPlato: number, cantidad: number) => void;
   onVolver: () => void;
+  onInicio: () => void;
   onVerCarrito: () => void;
 }
 
 /** Menú del restaurante y selección de platos para preparar el carrito. */
-export default function PantallaMenu({ restaurante, seleccion, menu, carrito, onAgregar, onVolver, onVerCarrito }: Props) {
+export default function PantallaMenu({ restaurante, seleccion, menu, carrito, onAgregar, onVolver, onInicio, onVerCarrito }: Props) {
   const [categoria, setCategoria] = useState<string | null>(null);
+  const [cantidades, setCantidades] = useState<Record<number, number>>({});
   const categorias = Array.from(new Set(menu.flatMap(plato => plato.categorias)));
   const visibles = categoria ? menu.filter(plato => plato.categorias.includes(categoria)) : menu;
   const cantidadTotal = carrito.reduce((total, linea) => total + linea.cantidad, 0);
@@ -27,7 +30,7 @@ export default function PantallaMenu({ restaurante, seleccion, menu, carrito, on
   return (
     <SafeAreaView style={estilos.seguro} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="light" />
-      <BarraCliente accion="‹ Mesas" onAccion={onVolver} />
+      <BarraCliente regreso accion="Mesas" onAccion={onVolver} onInicio={onInicio} />
       <ScrollView style={estilos.cuerpo} contentContainerStyle={estilos.contenido}>
         <View style={estilos.encabezado}>
           <Text accessibilityRole="header" style={estilos.titulo}>Menú del restaurante</Text>
@@ -39,15 +42,16 @@ export default function PantallaMenu({ restaurante, seleccion, menu, carrito, on
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.filtros}>
           {[null, ...categorias].map(opcion => (
-            <Pressable key={opcion ?? 'todos'} accessibilityRole="button" accessibilityState={{ selected: categoria === opcion }}
+            <BotonPresion key={opcion ?? 'todos'} accessibilityRole="button" accessibilityState={{ selected: categoria === opcion }}
               onPress={() => setCategoria(opcion)} style={[estilos.chip, categoria === opcion && estilos.chipActivo]}>
               <Text style={[estilos.chipTexto, categoria === opcion && estilos.chipTextoActivo]}>{opcion ?? 'Todos'}</Text>
-            </Pressable>
+            </BotonPresion>
           ))}
         </ScrollView>
         <Text style={estilos.descripcion}>{visibles.length} {visibles.length === 1 ? 'plato disponible' : 'platos disponibles'}</Text>
         {visibles.length === 0 && <Text style={estilos.descripcion}>Este restaurante no tiene platos disponibles.</Text>}
         {visibles.map(plato => {
+          const cantidadElegida = cantidades[plato.idPlato] ?? 1;
           const cantidad = carrito.find(linea => linea.idPlato === plato.idPlato)?.cantidad ?? 0;
           return (
             <View key={plato.idPlato} style={estilos.tarjeta}>
@@ -59,11 +63,33 @@ export default function PantallaMenu({ restaurante, seleccion, menu, carrito, on
               <Text style={estilos.descripcion}>{plato.descripcion}</Text>
               <Text style={estilos.detalles}>{plato.calorias} kcal · {plato.tiempoPreparacion} min de preparación</Text>
               <View style={estilos.acciones}>
-                <Text style={estilos.cantidad}>{cantidad > 0 ? String(cantidad) + ' en el carrito' : ''}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={'Agregar ' + plato.nombre + ' al carrito'}
-                  onPress={() => onAgregar(plato.idPlato)} style={estilos.agregar}>
-                  <Text style={estilos.agregarTexto}>+ Agregar al carrito</Text>
-                </Pressable>
+                <View style={estilos.etiquetasCantidad}>
+                  <Text style={estilos.cantidad}>Cantidad</Text>
+                  {cantidad > 0 && <Text style={estilos.cantidad} accessibilityLiveRegion="polite">{cantidad} en el carrito</Text>}
+                </View>
+                <View style={estilos.filaCantidad}>
+                  <View style={estilos.contador}>
+                    <BotonPresion accessibilityRole="button" accessibilityLabel={'Disminuir cantidad de ' + plato.nombre}
+                      disabled={cantidadElegida <= 1} accessibilityState={{ disabled: cantidadElegida <= 1 }}
+                      onPress={() => setCantidades(actual => ({ ...actual, [plato.idPlato]: Math.max(1, (actual[plato.idPlato] ?? 1) - 1) }))}
+                      colorPulsado={colores.borde} style={[estilos.paso, cantidadElegida <= 1 && estilos.pasoDeshabilitado]}>
+                      <Text style={estilos.pasoTexto}>−</Text>
+                    </BotonPresion>
+                    <Text accessibilityLabel={cantidadElegida + ' unidades para agregar de ' + plato.nombre} style={estilos.numero}>{cantidadElegida}</Text>
+                    <BotonPresion accessibilityRole="button" accessibilityLabel={'Aumentar cantidad de ' + plato.nombre}
+                      onPress={() => setCantidades(actual => ({ ...actual, [plato.idPlato]: (actual[plato.idPlato] ?? 1) + 1 }))}
+                      colorPulsado={colores.borde} style={estilos.paso}>
+                      <Text style={estilos.pasoTexto}>+</Text>
+                    </BotonPresion>
+                  </View>
+                  <BotonPresion accessibilityRole="button" accessibilityLabel={'Agregar ' + cantidadElegida + ' de ' + plato.nombre + ' al carrito'}
+                    onPress={() => {
+                      onAgregar(plato.idPlato, cantidadElegida);
+                      setCantidades(actual => ({ ...actual, [plato.idPlato]: 1 }));
+                    }} colorPulsado={colores.amarilloPulsado} style={estilos.agregar}>
+                    <Text style={estilos.agregarTexto}>Agregar al carrito</Text>
+                  </BotonPresion>
+                </View>
               </View>
             </View>
           );
@@ -77,9 +103,9 @@ export default function PantallaMenu({ restaurante, seleccion, menu, carrito, on
           </View>
           <Text style={estilos.total}>{formatoPrecio(totalCarrito(menu, carrito))}</Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={onVerCarrito} style={estilos.verCarrito}>
+        <BotonPresion accessibilityRole="button" onPress={onVerCarrito} colorPulsado={colores.amarilloPulsado} style={estilos.verCarrito}>
           <Text style={estilos.verCarritoTexto}>Ver carrito →</Text>
-        </Pressable>
+        </BotonPresion>
       </View>
     </SafeAreaView>
   );
@@ -106,9 +132,16 @@ const estilos = StyleSheet.create({
   precio: { color: colores.verde, fontSize: 20, fontFamily: fuentes.bold },
   categoria: { color: colores.verde, fontSize: 13, fontFamily: fuentes.semibold },
   detalles: { color: colores.suave, fontSize: 13, fontFamily: fuentes.semibold },
-  acciones: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, borderTopWidth: 1, borderTopColor: colores.borde, paddingTop: 10 },
+  acciones: { gap: 8, borderTopWidth: 1, borderTopColor: colores.borde, paddingTop: 10 },
+  etiquetasCantidad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  filaCantidad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  contador: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  paso: { backgroundColor: colores.fondo, width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  pasoDeshabilitado: { opacity: 0.4 },
+  pasoTexto: { color: colores.verde, fontSize: 24, fontFamily: fuentes.bold },
+  numero: { color: colores.oscuro, minWidth: 20, textAlign: 'center', fontSize: 19, fontFamily: fuentes.bold },
   cantidad: { color: colores.verde, fontSize: 14, fontFamily: fuentes.semibold },
-  agregar: { backgroundColor: colores.amarillo, borderRadius: 8, minHeight: 44, paddingHorizontal: 13, justifyContent: 'center' },
+  agregar: { backgroundColor: colores.amarillo, borderRadius: 8, minHeight: 44, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center' },
   agregarTexto: { color: colores.oscuro, fontSize: 15, fontFamily: fuentes.bold },
   pie: { backgroundColor: colores.fondo, borderTopWidth: 1, borderTopColor: colores.borde, paddingHorizontal: 18, paddingTop: 7, paddingBottom: 10 },
   verCarrito: { backgroundColor: colores.amarillo, borderRadius: 8, minHeight: 44, marginTop: 8, alignItems: 'center', justifyContent: 'center' },

@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import BotonPresion from '../../componentes/BotonPresion';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colores, fuentes } from '../../tema';
@@ -9,15 +10,15 @@ interface Props {
   restaurantes: readonly Restaurante[];
   ahora: number;
   onSeleccionar: (idRestaurante: number) => void;
-  onPerfil: () => void;
+  onInicio: () => void;
 }
 
 /** Lista de restaurantes en los que el cliente puede realizar su pedido. */
-export default function PantallaRestaurantes({ restaurantes, ahora, onSeleccionar, onPerfil }: Props) {
+export default function PantallaRestaurantes({ restaurantes, ahora, onSeleccionar, onInicio }: Props) {
   return (
     <SafeAreaView style={estilos.seguro} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="light" />
-      <BarraCliente accion="Mi perfil" onAccion={onPerfil} />
+      <BarraCliente regreso accion="Inicio" onAccion={onInicio} onInicio={onInicio} />
       <ScrollView style={estilos.cuerpo} contentContainerStyle={estilos.contenido}>
         <View style={estilos.encabezado}>
           <Text accessibilityRole="header" style={estilos.titulo}>Restaurantes</Text>
@@ -27,7 +28,7 @@ export default function PantallaRestaurantes({ restaurantes, ahora, onSelecciona
         {restaurantes.map(restaurante => {
           const libres = contarMesasDisponibles(restaurante, ahora);
           return (
-            <Pressable key={restaurante.idRestaurante} accessibilityRole="button" accessibilityLabel={restaurante.nombre}
+            <BotonPresion key={restaurante.idRestaurante} accessibilityRole="button" accessibilityLabel={restaurante.nombre}
               accessibilityHint={`${libres} mesas disponibles ahora. Ver mesas y horarios.`} onPress={() => onSeleccionar(restaurante.idRestaurante)}
               style={({ pressed }) => [estilos.tarjeta, pressed && estilos.pulsada]}>
               <View style={estilos.fila}>
@@ -45,7 +46,7 @@ export default function PantallaRestaurantes({ restaurantes, ahora, onSelecciona
                 </View>
                 <Text style={estilos.enlace}>Ver mesas</Text>
               </View>
-            </Pressable>
+            </BotonPresion>
           );
         })}
       </ScrollView>
