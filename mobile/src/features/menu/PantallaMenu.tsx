@@ -14,10 +14,11 @@ interface Props {
   carrito: LineaCarrito[];
   onAgregar: (idPlato: number) => void;
   onVolver: () => void;
+  onVerCarrito: () => void;
 }
 
 /** Menú del restaurante y selección de platos para preparar el carrito. */
-export default function PantallaMenu({ restaurante, seleccion, menu, carrito, onAgregar, onVolver }: Props) {
+export default function PantallaMenu({ restaurante, seleccion, menu, carrito, onAgregar, onVolver, onVerCarrito }: Props) {
   const [categoria, setCategoria] = useState<string | null>(null);
   const categorias = Array.from(new Set(menu.flatMap(plato => plato.categorias)));
   const visibles = categoria ? menu.filter(plato => plato.categorias.includes(categoria)) : menu;
@@ -76,6 +77,9 @@ export default function PantallaMenu({ restaurante, seleccion, menu, carrito, on
           </View>
           <Text style={estilos.total}>{formatoPrecio(totalCarrito(menu, carrito))}</Text>
         </View>
+        <Pressable accessibilityRole="button" onPress={onVerCarrito} style={estilos.verCarrito}>
+          <Text style={estilos.verCarritoTexto}>Ver carrito →</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
@@ -107,6 +111,8 @@ const estilos = StyleSheet.create({
   agregar: { backgroundColor: colores.amarillo, borderRadius: 8, minHeight: 44, paddingHorizontal: 13, justifyContent: 'center' },
   agregarTexto: { color: colores.oscuro, fontSize: 15, fontFamily: fuentes.bold },
   pie: { backgroundColor: colores.fondo, borderTopWidth: 1, borderTopColor: colores.borde, paddingHorizontal: 18, paddingTop: 7, paddingBottom: 10 },
+  verCarrito: { backgroundColor: colores.amarillo, borderRadius: 8, minHeight: 44, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
+  verCarritoTexto: { color: colores.oscuro, fontSize: 17, fontFamily: fuentes.bold },
   resumen: { backgroundColor: colores.verde, padding: 15, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   infoResumen: { flex: 1, gap: 4 },
   resumenTitulo: { color: colores.amarillo, fontSize: 19, fontFamily: fuentes.bold },

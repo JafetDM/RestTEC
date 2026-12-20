@@ -13,8 +13,9 @@ import PantallaPerfil from './src/features/perfil/PantallaPerfil';
 import PantallaRestaurantes from './src/features/restaurantes/PantallaRestaurantes';
 import PantallaMesas from './src/features/restaurantes/PantallaMesas';
 import PantallaMenu from './src/features/menu/PantallaMenu';
+import PantallaCarrito from './src/features/carrito/PantallaCarrito';
 import { menuRestaurante } from './src/features/menu/menu.datos-prueba';
-import { agregarPlato, type LineaCarrito } from './src/features/menu/menu.models';
+import { agregarPlato, disminuirPlato, eliminarPlato, type LineaCarrito } from './src/features/menu/menu.models';
 import { crearRestaurantesPrueba } from './src/features/restaurantes/restaurantes.datos-prueba';
 import type { Restaurante, SeleccionMesa } from './src/features/restaurantes/restaurantes.models';
 import { actualizarCuenta, autenticarClientePrueba, crearCuenta, cuentaInicial, validarUnicidad, type CuentaPrueba } from './src/features/cliente/cuentas.prueba';
@@ -23,7 +24,7 @@ import type { DatosRegistro, ErroresRegistro } from './src/features/registro/reg
 
 /** Punto de entrada y navegación inicial de la aplicación móvil. */
 export default function App() {
-  const [pantalla, setPantalla] = useState<'login' | 'registro' | 'perfil' | 'restaurantes' | 'mesas' | 'menu'>('login');
+  const [pantalla, setPantalla] = useState<'login' | 'registro' | 'perfil' | 'restaurantes' | 'mesas' | 'menu' | 'carrito'>('login');
   const [restaurantes, setRestaurantes] = useState<Restaurante[]>(() => crearRestaurantesPrueba(Date.now()));
   const [ahora, setAhora] = useState(Date.now);
   const [idRestaurante, setIdRestaurante] = useState<number | null>(null);
@@ -42,10 +43,11 @@ export default function App() {
   });
 
   useEffect(() => {
-    if (pantalla !== 'registro' && pantalla !== 'perfil' && pantalla !== 'mesas' && pantalla !== 'menu') return;
+    if (pantalla !== 'registro' && pantalla !== 'perfil' && pantalla !== 'mesas' && pantalla !== 'menu' && pantalla !== 'carrito') return;
     const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
       if (pantalla === 'registro') setPantalla('login');
       else if (pantalla === 'menu') setPantalla('mesas');
+      else if (pantalla === 'carrito') setPantalla('menu');
       else {
         setIdRestaurante(null);
         setSeleccionMesa(null);
@@ -135,11 +137,21 @@ export default function App() {
         case 'perfil':
           return <PantallaPerfil cliente={cuentaSesion.datos} onGuardar={guardarPerfil} onEliminar={eliminarPerfil}
             onCerrarSesion={cerrarSesion} onVolver={volverRestaurantes} />;
+        case 'carrito':
+          if (restauranteSeleccionado && seleccionMesa) {
+            return <PantallaCarrito restaurante={restauranteSeleccionado} seleccion={seleccionMesa}
+              menu={menuRestaurante(restauranteSeleccionado.idRestaurante)} carrito={carrito}
+              onAgregar={idPlato => setCarrito(actual => agregarPlato(actual, idPlato))}
+              onDisminuir={idPlato => setCarrito(actual => disminuirPlato(actual, idPlato))}
+              onEliminar={idPlato => setCarrito(actual => eliminarPlato(actual, idPlato))}
+              onVolver={() => setPantalla('menu')} />;
+          }
+          break;
         case 'menu':
           if (restauranteSeleccionado && seleccionMesa) {
             const menu = menuRestaurante(restauranteSeleccionado.idRestaurante);
             return <PantallaMenu restaurante={restauranteSeleccionado} seleccion={seleccionMesa} menu={menu} carrito={carrito}
-              onAgregar={idPlato => setCarrito(actual => agregarPlato(actual, idPlato))} onVolver={() => setPantalla('mesas')} />;
+              onAgregar={idPlato => setCarrito(actual => agregarPlato(actual, idPlato))} onVolver={() => setPantalla('mesas')} onVerCarrito={() => setPantalla('carrito')} />;
           }
           break;
         case 'mesas':

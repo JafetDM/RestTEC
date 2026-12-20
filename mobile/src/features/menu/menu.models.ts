@@ -23,6 +23,18 @@ export function agregarPlato(carrito: LineaCarrito[], idPlato: number): LineaCar
     : [...carrito, { idPlato, cantidad: 1 }];
 }
 
+/** Resta una unidad, manteniendo al menos una por línea hasta que se elimine. */
+export function disminuirPlato(carrito: LineaCarrito[], idPlato: number): LineaCarrito[] {
+  return carrito.map(item => item.idPlato === idPlato && item.cantidad > 1
+    ? { ...item, cantidad: item.cantidad - 1 }
+    : item);
+}
+
+/** Elimina todas las unidades del plato seleccionado. */
+export function eliminarPlato(carrito: LineaCarrito[], idPlato: number): LineaCarrito[] {
+  return carrito.filter(item => item.idPlato !== idPlato);
+}
+
 /** Importe de los platos seleccionados según los precios del menú. */
 export function totalCarrito(menu: readonly PlatoMenu[], carrito: readonly LineaCarrito[]): number {
   return menu.reduce((total, plato) => total + plato.precio * (carrito.find(item => item.idPlato === plato.idPlato)?.cantidad ?? 0), 0);

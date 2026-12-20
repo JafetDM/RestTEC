@@ -80,7 +80,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
 | MongoDB (feedback) | — | No iniciado |
-| Móvil (React Native) | `mobile/` | US09 (AB#92–AB#95) implementada y probada con datos ficticios en Expo Go. US10 en progreso, AB#97 implementada y probada en el emulador, AB#98 implementada y probada en el emulador. APK nativa pendiente. |
+| Móvil (React Native) | `mobile/` | US09 (AB#92–AB#95) implementada y probada con datos ficticios en Expo Go. US10 en progreso, AB#97 implementada y probada en el emulador, AB#98 y AB#99 implementadas y probadas en el emulador. APK nativa pendiente. |
 
 ## 4. Seguimiento de User Stories
 
@@ -181,10 +181,13 @@ El proyecto se inicia desde `mobile/` con `npm run android`. La guía local est�
 |---|---|---|
 | AB#97 | Maquetar la lista de restaurantes y mesas | Implementado y probado con datos ficticios |
 | AB#98 | Maquetar el menú del restaurante | Implementado y probado con datos ficticios |
+| AB#99 | Maquetar el carrito de compras | Implementado y probado con datos ficticios |
 
 **AB#97** (`mobile/src/features/restaurantes/`): después del login se listan restaurantes, ubicación, capacidad y mesas libres ahora. La pantalla de mesas permite elegir una mesa para uso inmediato o un horario futuro de prueba, indicar los comensales, consultar la capacidad y el periodo de disponibilidad. El modelo de prueba contempla ambas modalidades de manera provisional; la duración de los periodos y la confirmación de una reservación quedan sujetas a la definición del equipo. Se conserva la selección de restaurante, mesa, comensales, modalidad e intervalo para las siguientes vistas de US10. Las mesas de Cartago Centro coinciden con los números ocupados de los pedidos de US07. Se verificaron 15 casos de disponibilidad, capacidad y horarios, selección inmediata, bloqueo por capacidad, selección de fecha y horario futuro, restaurante sin mesas libres ahora y navegación al perfil y de regreso. También se comprobó TypeScript y la exportación Android.
 
 **AB#98** (`mobile/src/features/menu/`): se navega al menú desde una mesa seleccionada. Se muestran los platos ofrecidos por el restaurante con descripción, categorías, calorías, tiempo de preparación y precio en colones. Se puede filtrar por categoría y agregar unidades de un mismo plato a una sola línea del carrito. El resumen calcula la cantidad y el total en memoria. Al regresar a las mesas se conserva la selección de platos y al cambiar de restaurante o cerrar sesión se limpia el carrito. Los precios e identificadores de Cartago usan el menú de prueba de US07, que difiere en algunos datos de la lista de US06. La fuente común será el API en el Sprint 2. Las vistas de carrito y confirmación corresponden a las tareas siguientes. Se verificaron los 10 precios de Cartago contra US07, las cantidades y los totales, las ofertas por restaurante, TypeScript y la exportación Android. En el emulador se comprobó el acceso al menú, la adición repetida de platos, el filtro por categoría y la conservación del carrito al regresar a las mesas.
+
+**AB#99** (`mobile/src/features/carrito/`): el botón Ver carrito abre la pantalla con una línea por plato, precio unitario, cantidad y subtotal. Los botones de cantidad actualizan el mismo estado en memoria que utiliza el menú y se permite eliminar todas las unidades de un plato. La cantidad mínima de una línea es una unidad. El total se deriva de las cantidades y precios del menú y se actualiza al editar el carrito. Se conserva la información de restaurante, mesa, comensales y periodo seleccionado. Se verificaron en el emulador dos líneas con cantidades diferentes, aumento, disminución, eliminación, total, navegación al menú y estado vacío. TypeScript y exportación Android correctos. La confirmación del pedido se aborda en AB#100.
 
 ### US12 – Reportes gerenciales y generador de PDF con datos de prueba (completa)
 
