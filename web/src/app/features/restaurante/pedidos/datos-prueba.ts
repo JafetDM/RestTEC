@@ -76,7 +76,7 @@ export function crearPedidosDePrueba(ahora: number): PedidoActivo[] {
   return [
     {
       idPedido: 1042,
-      fechaHora: haceMinutos(ahora, 25),
+      fechaHora: haceMinutos(ahora, 38),
       numeroMesa: 3,
       comensales: 2,
       cliente: { cedula: '1-1234-0567', nombre: 'Laura Jiménez Mora' },
@@ -135,7 +135,7 @@ export function crearPedidosDePrueba(ahora: number): PedidoActivo[] {
     },
     {
       idPedido: 1044,
-      fechaHora: haceMinutos(ahora, 12),
+      fechaHora: haceMinutos(ahora, 22),
       numeroMesa: 2,
       comensales: 2,
       cliente: { cedula: '4-0321-0987', nombre: 'Valeria Chaves Brenes' },
@@ -145,7 +145,7 @@ export function crearPedidosDePrueba(ahora: number): PedidoActivo[] {
     },
     {
       idPedido: 1043,
-      fechaHora: haceMinutos(ahora, 18),
+      fechaHora: haceMinutos(ahora, 30),
       numeroMesa: 4,
       comensales: 2,
       cliente: { cedula: '5-0234-0876', nombre: 'Gabriela Mora Salas' },

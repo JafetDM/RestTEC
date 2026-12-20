@@ -1,0 +1,156 @@
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando pedidos de la cocina…
+  </div>
+} @else if (error(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Reintentar
+    </button>
+  </div>
+} @else {
+  @if (aviso(); as texto) {
+    <div class="alert alert-success" role="status">{{ texto }}</div>
+  }
+  @if (errorAccion(); as texto) {
+    <div class="alert alert-warning" role="alert">{{ texto }}</div>
+  }
+
+  <p class="resumen">
+    <strong>{{ totalActivos() }}</strong>
+    {{ totalActivos() === 1 ? 'pedido activo' : 'pedidos activos' }} en el restaurante
+  </p>
+
+  @for (grupo of grupos(); track grupo.tipo + (grupo.chef?.idEmpleado ?? '')) {
+    <section class="grupo" [attr.data-tipo]="grupo.tipo" [attr.aria-labelledby]="'grupo-' + $index">
+      <h2 class="grupo__titulo" [id]="'grupo-' + $index">
+        {{ grupo.titulo }}
+        <span class="grupo__cuenta">{{ grupo.pedidos.length }}</span>
+      </h2>
+      @if (grupo.tipo === 'MIOS' && grupo.chef; as chef) {
+        <p class="grupo__chef">{{ chef.nombre }}</p>
+      }
+
+      @if (grupo.pedidos.length === 0) {
+        <p class="grupo__vacio">{{ mensajeVacio(grupo) }}</p>
+      } @else {
+        <ul class="tarjetas">
+          @for (pedido of grupo.pedidos; track pedido.idPedido) {
+            <li class="tarjeta">
+              <div class="tarjeta__encabezado">
+                <span class="pedido-numero">#{{ pedido.idPedido }}</span>
+                <span class="estado-pedido" [attr.data-estado]="pedido.estado">{{
+                  nombreEstado[pedido.estado]
+                }}</span>
+              </div>
+              <p class="tarjeta__datos">
+                Mesa {{ pedido.numeroMesa }} · {{ pedido.comensales }}
+                {{ pedido.comensales === 1 ? 'comensal' : 'comensales' }}
+              </p>
+              <p class="tarjeta__hora">
+                <span class="hora">{{ hora(pedido.fechaHora) }}</span>
+                <span class="hace">{{ transcurrido(pedido) }}</span>
+              </p>
+              @if (grupo.tipo === 'MIOS') {
+                <ul class="platos platos--control">
+                  @for (plato of pedido.platos; track plato.idPlato) {
+                    <li class="control" [class.control--listo]="plato.completado">
+                      <div class="control__fila">
+                        <span class="control__nombre"
+                          >{{ plato.cantidad }} × {{ plato.nombre }}</span
+                        >
+                        @if (plato.completado) {
+                          <span class="plato__listo">Listo</span>
+                        } @else {
+                          <button
+                            class="btn btn-sm btn-outline-primary control__boton"
+                            type="button"
+                            [disabled]="ocupado()"
+                            [attr.aria-label]="
+                              'Confirmar que ' +
+                              plato.nombre +
+                              ' del pedido ' +
+                              pedido.idPedido +
+                              ' está listo'
+                            "
+                            (click)="completar(pedido, plato)"
+                          >
+                            @if (completando() === clave(pedido, plato)) {
+                              <span
+                                class="spinner-border spinner-border-sm"
+                                aria-hidden="true"
+                              ></span>
+                            } @else {
+                              Listo
+                            }
+                          </button>
+                        }
+                      </div>
+                      @if (!plato.completado) {
+                        @if (tiempo(pedido, plato); as t) {
+                          <div
+                            class="barra-tiempo"
+                            [class.barra-tiempo--alerta]="!t.vencido && t.porcentaje >= 80"
+                            [class.barra-tiempo--vencido]="t.vencido"
+                            role="progressbar"
+                            [attr.aria-label]="'Tiempo de ' + plato.nombre"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            [attr.aria-valuenow]="t.porcentaje"
+                          >
+                            <span
+                              class="barra-tiempo__relleno"
+                              [style.width.%]="t.porcentaje"
+                            ></span>
+                          </div>
+                          <p class="control__tiempo" [class.control__tiempo--vencido]="t.vencido">
+                            <span class="control__restante">{{
+                              textoRestante(t.minutosRestantes)
+                            }}</span>
+                            <span>{{ plato.tiempoEstimado }} min · fin {{ hora(t.horaFin) }}</span>
+                          </p>
+                          @if (t.vencido) {
+                            <p class="control__espera">Esperando que confirmes que está listo.</p>
+                          }
+                        }
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <ul class="platos">
+                  @for (plato of pedido.platos; track plato.idPlato) {
+                    <li class="plato" [class.plato--listo]="plato.completado">
+                      <span>{{ plato.cantidad }} × {{ plato.nombre }}</span>
+                      @if (plato.completado) {
+                        <span class="plato__listo">Listo</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+              @if (grupo.tipo === 'SIN_ASIGNAR') {
+                <button
+                  class="btn btn-primary tomar"
+                  type="button"
+                  [disabled]="ocupado()"
+                  [attr.aria-label]="'Tomar el pedido ' + pedido.idPedido"
+                  (click)="tomar(pedido)"
+                >
+                  @if (tomando() === pedido.idPedido) {
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    Tomando…
+                  } @else {
+                    Tomar pedido
+                  }
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+}

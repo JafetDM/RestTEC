@@ -60,6 +60,13 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-49 | 2026-12-19 | Registro móvil con formulario controlado por React, listas dependientes de provincia, cantón y distrito y catálogo de ubicaciones de prueba. | Permite validar la interacción requerida en el Sprint 1. El catálogo completo y la creación de la cuenta se conectarán al API en el Sprint 2. |
 | D-50 | 2026-12-19 | Login y registro móvil comparten paleta y tipografía Bricolage Grotesque de la web. El login adopta la tarjeta con forma de comanda y la fuente se incluye localmente mediante Expo Font. | Identidad visual coherente en ambos canales y disponibilidad de la fuente sin conexiones externas. |
 | D-51 | 2026-12-19 | Alta y edición del cliente comparten el formulario. Las cuentas ficticias y la sesión se mantienen en memoria durante el Sprint 1, con cédula como identificador estable, correo único y contraseña representada por una huella SHA-256 con sal para las pruebas. | Permite demostrar alta, acceso, edición y eliminación integrados. El API aplicará la autenticación real con PBKDF2 en el Sprint 2. |
+| D-52 | 2026-12-18 | Los pedidos de la Vista Chef se obtienen por la abstracción `CocinaApi` (`features/cocina/cocina-api.ts`), con `CocinaApiPrueba` y datos de prueba en memoria. Se registra con `providedIn: 'root'` y `useFactory`. | Mismo patrón que `PedidosApi` (D-36). En el Sprint 2 se cambia la implementación por la que llama a la API C# .NET. |
+| D-53 | 2026-12-18 | Para la cocina, un pedido es **activo** mientras no se haya entregado (Pendiente, En preparación o Listo). | La cocina deja de ocuparse del pedido cuando se entrega; la facturación (D-38) sigue su propio criterio. |
+| D-54 | 2026-12-18 | La vista agrupa los pedidos así: **Sin asignar** y **Mis pedidos** siempre aparecen (aunque estén vacíos), y después un grupo por cada otro chef con pedidos, ordenados por nombre. Dentro de cada grupo, del primero al último solicitado. "Mis pedidos" se decide con el `idEmpleado` de la sesión. | Requisito del enunciado ("agruparse por chef y los que aún no han sido asignados"). Los dos primeros grupos son los que el chef usa para trabajar, por eso van arriba. |
+| D-55 | 2026-12-18 | `ordenarPorAntiguedad` (`restaurante/pedidos/pedidos.utils.ts`) es genérica y la usan la vista del restaurante y la de cocina. | Un solo criterio de orden para todos los pedidos. |
+| D-56 | 2026-12-19 | **Tomar un pedido** (AB#88): solo se pueden tomar pedidos activos **sin chef**. Al tomarlo se asigna al chef de la sesión (relación PREPARA) y pasa a **En preparación**. El chef no se envía desde la web: lo determina la sesión (en el Sprint 2, el token). Si otro chef lo tomó primero, la API responde con un error que dice quién lo tiene y la vista recarga la lista. Mientras se toma un pedido, todos los botones "Tomar pedido" se bloquean. | Evita que dos chefs preparen el mismo pedido y que un doble clic mande dos solicitudes. La API C# .NET deberá hacer la asignación con una condición `WHERE Id_chef IS NULL` (o equivalente) para que la regla se cumpla aunque dos chefs tomen el pedido al mismo tiempo. |
+| D-57 | 2026-12-19 | **Control de tiempos por plato** (AB#89): en "Mis pedidos" cada plato muestra el tiempo restante, una barra con el porcentaje del tiempo estimado que ya pasó y la hora estimada de fin, calculada con la fórmula del modelo (`Hora_estimada_fin = PEDIDO.Fecha_hora + INCLUYE.Tiempo_estimado`). Los tiempos se actualizan solos cada 30 s. Al cumplirse el tiempo, el plato queda en rojo "esperando que confirmes", y el chef lo marca con el botón **Listo** (también puede hacerlo antes si terminó). Cuando todos los platos del pedido están listos, el pedido pasa a **Listo**. Solo el chef asignado puede confirmar platos. | El enunciado pide "tiempo transcurrido versus tiempo estimado" y que al completarse el tiempo el sistema espere la confirmación del chef. Como el tiempo cuenta desde que se generó el pedido (fórmula del modelo), un pedido que se toma tarde puede aparecer con tiempos ya cumplidos; es lo esperado porque el tiempo estimado ya considera la carga del chef. |
+| D-58 | 2026-12-19 | Los datos de prueba de la cocina (`cocina/datos-prueba.ts`) **se arman a partir de los del administrador** (`restaurante/pedidos/datos-prueba.ts`): son los mismos pedidos sin entregar, con las mismas horas, mesas, chefs y platos. Solo se agrega el tiempo estimado de cada plato (`TIEMPO_ESTIMADO_PRUEBA`, el tiempo base del plato). Se movieron las horas de los pedidos #1042, #1043 y #1044 (38, 30 y 22 minutos antes de abrir la página) para que el control de tiempos muestre todos sus casos, sin cambiar el orden de la lista. `cocina/datos-prueba.spec.ts` verifica que todo cuadre. | Que las dos vistas cuenten siempre la misma historia y que un cambio en un lado no las desalinee. En el Sprint 2 el tiempo estimado lo calcula la API según los ingredientes del plato y los pedidos que ya tiene el chef. |
 
 ## 2. Entorno de desarrollo
 
@@ -75,7 +82,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 228 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 355 kB, sin avisos de presupuesto. |
+| Web (Angular) | `web/` | US03 (AB#61) completa. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US08 (AB#86) completa: pedidos de la cocina agrupados por chef, tomar pedido, control de tiempos por plato y datos de prueba. US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 286 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 355 kB, sin avisos de presupuesto. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -157,6 +164,33 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | #1045 | 1 | Pendiente | El más reciente: debe salir de último en la lista. |
 
 Facturas de prueba: la siguiente factura que se genere es la N.º 58.
+
+### AB#86: US08 – Vistas del chef (completa)
+
+| Tarea | Descripción | Estado |
+|---|---|---|
+| AB#87 | Maquetar la vista de pedidos agrupados | Hecho |
+| AB#88 | Crear la opción de tomar pedido | Hecho |
+| AB#89 | Maquetar el control de tiempos por plato | Hecho |
+| AB#90 | Cargar datos de prueba en las vistas | Hecho |
+
+**AB#87** (`web/src/app/features/cocina/`, ruta `/cocina`, solo rol CHEF): al iniciar sesión el chef ve los pedidos activos de su restaurante en tres bloques: **Sin asignar**, **Mis pedidos** y uno por cada otro chef (D-54). Cada pedido se muestra como una tarjeta con número, estado, mesa, comensales, hora y tiempo transcurrido, y sus platos con los que ya están listos marcados. Tiene estados de carga, error con botón Reintentar y grupos vacíos con su mensaje. Los datos de prueba (`cocina/datos-prueba.ts`) son los mismos pedidos sin entregar que ve el administrador (1041 a 1045); la chef de la sesión es el empleado 3 (María Fernández). Pruebas en `cocina.utils.spec.ts` (agrupación y orden), `cocina-api.spec.ts` y `pedidos-cocina.spec.ts` (grupos, orden, contenido de las tarjetas, grupos vacíos, carga, error y reintento).
+
+**AB#88** (misma vista): cada pedido sin asignar tiene el botón **Tomar pedido**. Al tocarlo, el pedido pasa a "Mis pedidos" en preparación y aparece el aviso "Tomaste el pedido #…". Mientras se toma, los botones se bloquean (no se pueden tomar dos a la vez ni mandar dos solicitudes). Si otro chef lo tomó primero, muestra quién lo tiene y recarga la lista; ante un error inesperado muestra un mensaje sin detalles técnicos (D-56). En los datos de prueba solo los chefs del restaurante 1 (empleados 3 y 4) pueden tomar pedidos. Pruebas nuevas en `cocina-api.spec.ts` (asignación, pedido ajeno, pedido propio, dos chefs a la vez, pedido inexistente, sesión que no es de un chef) y `pedidos-cocina.spec.ts` (botón solo en sin asignar, el pedido cambia de grupo, bloqueo y doble clic, otro chef lo tomó primero y error inesperado).
+
+**AB#89** (misma vista, grupo "Mis pedidos"): cada plato sin terminar muestra su tiempo restante ("Faltan 8 min" o "Tiempo cumplido hace 3 min"), una barra de tiempo (verde, amarilla desde el 80 % y roja al cumplirse), el tiempo estimado y la hora estimada de fin. Los tiempos avanzan solos cada 30 s. El botón **Listo** confirma el plato; cuando se confirma el último, el pedido pasa a Listo y aparece el aviso "El pedido #… está listo para entregar". Mientras se confirma un plato los demás botones se bloquean, y los errores se muestran sin detalles técnicos (D-57). En los grupos de otros chefs los platos se siguen viendo como lista simple. Pruebas nuevas en `cocina.utils.spec.ts` (hora de fin, minutos restantes, porcentaje, tiempo vencido, fecha inválida y textos), `cocina-api.spec.ts` (confirmar plato, pedido que pasa a Listo, pedido ajeno, plato repetido o inexistente) y `pedidos-cocina.spec.ts` (tiempos en pantalla, reloj, confirmar, pedido listo, bloqueo y errores).
+
+**AB#90** (`web/src/app/features/cocina/datos-prueba.ts`): los pedidos de la cocina son los mismos pedidos sin entregar que ve el administrador del restaurante 1 (D-58). Al recargar la página vuelven a su estado inicial. Para probar todo el flujo, entrar con `chef@resttec.test` (empleada 3, María Fernández):
+
+| Pedido | Grupo al entrar | Qué muestra |
+|---|---|---|
+| #1041 | Sin asignar | Lleva 42 min esperando chef. Al tomarlo, sus tres platos aparecen con el tiempo cumplido (rojo), esperando confirmación. |
+| #1045 | Sin asignar | Recién llegó. Al tomarlo, sus platos aparecen con tiempo de sobra (verde). Confirmando el gallo pinto y el café pasa a Listo. |
+| #1043 | Mis pedidos | Ya está Listo: todos sus platos confirmados. |
+| #1044 | Mis pedidos | En preparación: el casado ya cumplió su tiempo (rojo) y el arroz con pollo está a punto de cumplirlo (amarillo, faltan 3 min). La cerveza ya está lista. |
+| #1042 | Carlos Solano | Pedido de otro chef: se ve sin controles y no se puede tomar ni confirmar. |
+
+Pruebas en `cocina/datos-prueba.spec.ts`: que sean los mismos pedidos del administrador, que cada plato tenga nombre del menú y tiempo estimado, que el estado cuadre con el chef y los platos, que existan los tres grupos, que se vean los casos rojo, amarillo y verde, y el flujo completo (tomar el #1045 y confirmar platos hasta que él y el #1044 queden Listos). Se comprobó que la prueba falla si alguien daña los datos.
 
 ### AB#91: US09 – Vistas de registro e inicio de sesión en la app móvil (completa en maqueta)
 
