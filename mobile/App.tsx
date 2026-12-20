@@ -1,26 +1,11 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import PantallaRegistro from './src/features/registro/PantallaRegistro';
 
 /** Punto de entrada de la aplicación móvil. */
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.titulo}>RestTEC</Text>
-      <Text>Aplicación móvil</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <PantallaRegistro />
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  titulo: {
-    fontSize: 32,
-    fontWeight: 'bold',
-  },
-});

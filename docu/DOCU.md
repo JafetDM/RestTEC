@@ -54,6 +54,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-43 | 2026-12-18 | Los datos de prueba incluyen la factura N.º 57 del pedido 1038, que cuadra con lo que ese pedido ya tenía facturado (2 ollas de carne y 2 cafés). | Que los datos de prueba sean coherentes entre sí: lo facturado de un pedido siempre corresponde a facturas existentes. |
 | D-44 | 2026-12-18 | Los datos de prueba de la vista del restaurante viven en `pedidos/datos-prueba.ts`, separados de la lógica. Los precios salen de un único `MENU_PRUEBA` (como la relación OFRECE) y `datos-prueba.spec.ts` verifica que sigan siendo coherentes. | Que un mismo plato nunca tenga dos precios, que el estado de cada pedido corresponda a sus platos y que lo facturado cuadre con las facturas. Si alguien cambia los datos y rompe algo, la prueba lo avisa. |
 | D-45 | 2026-12-19 | Móvil en `mobile/`, con Expo SDK 58, React Native 0.88.2 y TypeScript en modo estricto. | Facilita pruebas en el emulador Android y permite compilar una APK con el SDK local. |
+| D-46 | 2026-12-19 | Registro móvil con formulario controlado por React, listas dependientes de provincia, cantón y distrito y catálogo de ubicaciones de prueba. | Permite validar la interacción requerida en el Sprint 1. El catálogo completo y la creación de la cuenta se conectarán al API en el Sprint 2. |
 
 ## 2. Entorno de desarrollo
 
@@ -74,7 +75,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
 | MongoDB (feedback) | — | No iniciado |
-| Móvil (React Native) | `mobile/` | AB#92 implementada. Comprobación de tipos, exportación Android y ejecución de la pantalla inicial en el emulador mediante Expo Go verificadas. APK nativa pendiente. |
+| Móvil (React Native) | `mobile/` | AB#92 y AB#93 implementadas. Proyecto base y formulario de registro probados con datos ficticios en el emulador mediante Expo Go. APK nativa pendiente. |
 
 ## 4. Seguimiento de User Stories
 
@@ -157,8 +158,11 @@ Facturas de prueba: la siguiente factura que se genere es la N.º 58.
 | Tarea | Descripción | Estado |
 |---|---|---|
 | AB#92 | Crear el proyecto de la app móvil | Implementado y probado localmente en el emulador Android |
+| AB#93 | Maquetar la pantalla de registro | Implementado y probado con datos ficticios |
 
 El proyecto se inicia desde `mobile/` con `npm run android`. La guía local está en `mobile/README.md`.
+
+**AB#93** (`mobile/src/features/registro/`): formulario con cédula, nombres, apellidos, fecha de nacimiento, ubicación, teléfonos, correo y contraseña. Incluye confirmación de contraseña y opciones para ver u ocultar su contenido. Las listas de ubicación se filtran por la selección anterior y el usuario puede agregar y quitar teléfonos conservando al menos uno. El catálogo contiene ejemplos de las siete provincias. Se verificaron 12 casos de validación, selección de Cartago / La Unión / Tres Ríos, agregar y quitar teléfono, rechazo de campos obligatorios vacíos y confirmación de registro válido ficticio en el emulador. Los datos se mantienen en memoria del formulario durante esta etapa.
 
 ## 5. Cómo ejecutar
 
