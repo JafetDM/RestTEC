@@ -40,7 +40,9 @@ describe('CocinaApiPrueba', () => {
       expect(tomado.chef).toEqual(CHEF_SESION_PRUEBA);
       expect(tomado.estado).toBe('EN_PREPARACION');
 
-      const guardado = (await firstValueFrom(api.pedidosActivos())).find((p) => p.idPedido === 1045);
+      const guardado = (await firstValueFrom(api.pedidosActivos())).find(
+        (p) => p.idPedido === 1045,
+      );
       expect(guardado?.chef?.idEmpleado).toBe(CHEF_SESION_PRUEBA.idEmpleado);
       expect(guardado?.estado).toBe('EN_PREPARACION');
     });
@@ -88,6 +90,51 @@ describe('CocinaApiPrueba', () => {
       const pedido = (await firstValueFrom(api.pedidosActivos())).find((p) => p.idPedido === 1045);
       expect(pedido?.chef).toBeNull();
       expect(pedido?.estado).toBe('NO_REALIZADO');
+    });
+  });
+
+  describe('completarPlato (AB#89)', () => {
+    it('marca el plato como listo sin cambiar el estado si faltan otros platos', async () => {
+      const api = crearApi();
+      const pedido = await firstValueFrom(api.completarPlato(1044, 4));
+      expect(pedido.platos.find((p) => p.idPlato === 4)?.completado).toBe(true);
+      expect(pedido.estado).toBe('EN_PREPARACION');
+    });
+
+    it('cuando todos los platos están listos, el pedido pasa a "Listo"', async () => {
+      const api = crearApi();
+      await firstValueFrom(api.completarPlato(1044, 4));
+      const pedido = await firstValueFrom(api.completarPlato(1044, 1));
+      expect(pedido.platos.every((p) => p.completado)).toBe(true);
+      expect(pedido.estado).toBe('LISTO');
+      const guardado = (await firstValueFrom(api.pedidosActivos())).find(
+        (p) => p.idPedido === 1044,
+      );
+      expect(guardado?.estado).toBe('LISTO');
+    });
+
+    it('solo el chef asignado puede confirmar los platos de un pedido', async () => {
+      expect(await errorDe(firstValueFrom(crearApi().completarPlato(1042, 15)))).toBe(
+        'El pedido #1042 no está asignado a ti.',
+      );
+      expect(await errorDe(firstValueFrom(crearApi().completarPlato(1045, 3)))).toBe(
+        'El pedido #1045 no está asignado a ti.',
+      );
+    });
+
+    it('no deja confirmar dos veces el mismo plato', async () => {
+      expect(await errorDe(firstValueFrom(crearApi().completarPlato(1044, 13)))).toBe(
+        'Cerveza nacional ya estaba marcado como listo.',
+      );
+    });
+
+    it('falla con un mensaje claro si el plato o el pedido no existen', async () => {
+      expect(await errorDe(firstValueFrom(crearApi().completarPlato(1044, 99)))).toBe(
+        'Ese plato no está en el pedido #1044.',
+      );
+      expect(await errorDe(firstValueFrom(crearApi().completarPlato(9999, 4)))).toBe(
+        'El pedido #9999 ya no está activo.',
+      );
     });
   });
 });

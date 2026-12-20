@@ -1,5 +1,11 @@
 import { PedidoCocina } from './cocina.models';
-import { agruparPorChef, esActivoEnCocina, unidadesPedido } from './cocina.utils';
+import {
+  agruparPorChef,
+  esActivoEnCocina,
+  textoRestante,
+  tiempoPlato,
+  unidadesPedido,
+} from './cocina.utils';
 import { CHEF_SESION_PRUEBA, OTRO_CHEF_PRUEBA, crearPedidosCocinaDePrueba } from './datos-prueba';
 
 /** Pedido mínimo para las pruebas. */
@@ -92,16 +98,96 @@ describe('cocina.utils', () => {
 
   it('unidadesPedido suma las cantidades de todos los platos', () => {
     const p = pedido(1, 0, null);
-    p.platos.push({ idPlato: 11, nombre: 'Café', cantidad: 3, tiempoEstimado: 5, completado: false });
+    p.platos.push({
+      idPlato: 11,
+      nombre: 'Café',
+      cantidad: 3,
+      tiempoEstimado: 5,
+      completado: false,
+    });
     expect(unidadesPedido(p)).toBe(5);
   });
 
   it('con los datos de prueba, la chef de la sesión ve sus dos pedidos y Carlos el suyo', () => {
-    const grupos = agruparPorChef(crearPedidosCocinaDePrueba(Date.now()), CHEF_SESION_PRUEBA.idEmpleado);
+    const grupos = agruparPorChef(
+      crearPedidosCocinaDePrueba(Date.now()),
+      CHEF_SESION_PRUEBA.idEmpleado,
+    );
     expect(grupos.map((g) => [g.titulo, g.pedidos.map((p) => p.idPedido)])).toEqual([
       ['Sin asignar', [1041, 1045]],
       ['Mis pedidos', [1043, 1044]],
       [OTRO_CHEF_PRUEBA.nombre, [1042]],
     ]);
+  });
+
+  describe('tiempoPlato (AB#89)', () => {
+    const inicio = Date.UTC(2026, 11, 19, 18, 0);
+    const pedidoBase = (): PedidoCocina => ({
+      ...pedido(1, 0, yo),
+      fechaHora: new Date(inicio).toISOString(),
+    });
+    const casado = {
+      idPlato: 4,
+      nombre: 'Casado',
+      cantidad: 1,
+      tiempoEstimado: 20,
+      completado: false,
+    };
+
+    it('la hora estimada de fin es la hora del pedido más el tiempo estimado', () => {
+      const t = tiempoPlato(pedidoBase(), casado, inicio);
+      expect(t?.horaFin).toBe(new Date(inicio + 20 * 60_000).toISOString());
+    });
+
+    it('calcula los minutos restantes y el porcentaje del tiempo que ya pasó', () => {
+      expect(tiempoPlato(pedidoBase(), casado, inicio)).toMatchObject({
+        minutosRestantes: 20,
+        porcentaje: 0,
+        vencido: false,
+      });
+      expect(tiempoPlato(pedidoBase(), casado, inicio + 5 * 60_000)).toMatchObject({
+        minutosRestantes: 15,
+        porcentaje: 25,
+        vencido: false,
+      });
+      // A los 4 min 30 s todavía faltan 16 min (se redondea hacia arriba).
+      expect(tiempoPlato(pedidoBase(), casado, inicio + 270_000)?.minutosRestantes).toBe(16);
+    });
+
+    it('al cumplirse el tiempo queda vencido, al 100 % y con minutos negativos después', () => {
+      expect(tiempoPlato(pedidoBase(), casado, inicio + 20 * 60_000)).toMatchObject({
+        minutosRestantes: 0,
+        porcentaje: 100,
+        vencido: true,
+      });
+      expect(tiempoPlato(pedidoBase(), casado, inicio + 27 * 60_000)).toMatchObject({
+        minutosRestantes: -7,
+        porcentaje: 100,
+        vencido: true,
+      });
+    });
+
+    it('si el reloj del equipo va atrasado respecto al pedido, el porcentaje no baja de 0', () => {
+      expect(tiempoPlato(pedidoBase(), casado, inicio - 60_000)?.porcentaje).toBe(0);
+    });
+
+    it('un plato sin tiempo estimado se considera cumplido de inmediato', () => {
+      expect(tiempoPlato(pedidoBase(), { ...casado, tiempoEstimado: 0 }, inicio)).toMatchObject({
+        porcentaje: 100,
+        vencido: true,
+      });
+    });
+
+    it('devuelve null si la fecha del pedido no es válida', () => {
+      expect(tiempoPlato({ ...pedidoBase(), fechaHora: 'no es fecha' }, casado, inicio)).toBeNull();
+    });
+  });
+
+  it('textoRestante describe cuánto falta o hace cuánto se cumplió el tiempo', () => {
+    expect(textoRestante(12)).toBe('Faltan 12 min');
+    expect(textoRestante(1)).toBe('Falta 1 min');
+    expect(textoRestante(0)).toBe('Tiempo cumplido');
+    expect(textoRestante(-0)).toBe('Tiempo cumplido');
+    expect(textoRestante(-4)).toBe('Tiempo cumplido hace 4 min');
   });
 });

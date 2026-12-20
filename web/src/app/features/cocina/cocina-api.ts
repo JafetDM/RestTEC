@@ -36,6 +36,14 @@ export abstract class CocinaApi {
    * ya se entregó o ya lo tomó otro chef.
    */
   abstract tomarPedido(idPedido: number): Observable<PedidoCocina>;
+
+  /**
+   * El chef confirma que un plato de uno de sus pedidos está listo (INCLUYE.Completado).
+   * Cuando todos los platos del pedido están listos, el pedido pasa a "Listo".
+   * Devuelve el pedido actualizado. Falla con ErrorCocina si el pedido no es del chef
+   * o el plato ya estaba listo.
+   */
+  abstract completarPlato(idPedido: number, idPlato: number): Observable<PedidoCocina>;
 }
 
 /**
@@ -70,6 +78,31 @@ export class CocinaApiPrueba extends CocinaApi {
       }
       pedido.chef = chef;
       pedido.estado = 'EN_PREPARACION';
+      return of(copiar(pedido));
+    });
+  }
+
+  override completarPlato(idPedido: number, idPlato: number): Observable<PedidoCocina> {
+    return defer(() => {
+      const chef = this.chefDeLaSesion();
+      const pedido = this.pedidos.find((p) => p.idPedido === idPedido);
+      if (!pedido || !esActivoEnCocina(pedido)) {
+        throw new ErrorCocina(`El pedido #${idPedido} ya no está activo.`);
+      }
+      if (pedido.chef?.idEmpleado !== chef.idEmpleado) {
+        throw new ErrorCocina(`El pedido #${idPedido} no está asignado a ti.`);
+      }
+      const plato = pedido.platos.find((p) => p.idPlato === idPlato);
+      if (!plato) {
+        throw new ErrorCocina(`Ese plato no está en el pedido #${idPedido}.`);
+      }
+      if (plato.completado) {
+        throw new ErrorCocina(`${plato.nombre} ya estaba marcado como listo.`);
+      }
+      plato.completado = true;
+      if (pedido.platos.every((p) => p.completado)) {
+        pedido.estado = 'LISTO';
+      }
       return of(copiar(pedido));
     });
   }
