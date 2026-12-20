@@ -14,10 +14,11 @@ interface Props {
   onComensales: (cantidad: number) => void;
   onSeleccionar: (seleccion: SeleccionMesa | null) => void;
   onVolver: () => void;
+  onContinuar: () => void;
 }
 
 /** Selección de una mesa disponible ahora o para un horario futuro de prueba. */
-export default function PantallaMesas({ restaurante, ahora, comensales, seleccion, onComensales, onSeleccionar, onVolver }: Props) {
+export default function PantallaMesas({ restaurante, ahora, comensales, seleccion, onComensales, onSeleccionar, onVolver, onContinuar }: Props) {
   const [modalidad, setModalidad] = useState<ModalidadMesa>(seleccion?.modalidad ?? 'AHORA');
   const [dia, setDia] = useState(seleccion?.modalidad === 'RESERVA' ? diaPeriodo(seleccion.periodo) : '');
   const [inicio, setInicio] = useState(seleccion?.modalidad === 'RESERVA' ? seleccion.periodo.desde : '');
@@ -160,6 +161,9 @@ export default function PantallaMesas({ restaurante, ahora, comensales, seleccio
             <Text style={estilos.resumenTitulo}>Mesa {elegida.mesa.numeroMesa} seleccionada</Text>
             <Text style={estilos.resumenTexto}>{comensales} {comensales === 1 ? 'comensal' : 'comensales'} · {formatoPeriodo(elegida.periodo)}</Text>
           </View>
+          <Pressable accessibilityRole="button" onPress={onContinuar} style={estilos.continuar}>
+            <Text style={estilos.continuarTexto}>Continuar al menú →</Text>
+          </Pressable>
         </View>
       )}
     </SafeAreaView>
@@ -205,6 +209,8 @@ const estilos = StyleSheet.create({
   sinCapacidad: { color: colores.suave },
   periodo: { borderTopWidth: 1, borderTopColor: colores.borde, paddingTop: 9, color: colores.suave, fontSize: 14, lineHeight: 20, fontFamily: fuentes.regular },
   pieSeleccion: { backgroundColor: colores.fondo, paddingHorizontal: 18, paddingTop: 7, paddingBottom: 10, borderTopWidth: 1, borderTopColor: colores.borde },
+  continuar: { backgroundColor: colores.amarillo, borderRadius: 8, minHeight: 44, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
+  continuarTexto: { color: colores.oscuro, fontSize: 17, fontFamily: fuentes.bold },
   resumen: { backgroundColor: colores.verde, borderRadius: 10, padding: 15, gap: 4 },
   resumenTitulo: { color: colores.amarillo, fontSize: 19, fontFamily: fuentes.bold },
   resumenTexto: { color: colores.papel, fontSize: 14, lineHeight: 20, fontFamily: fuentes.regular },

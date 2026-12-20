@@ -12,6 +12,9 @@ import { colores } from './src/tema';
 import PantallaPerfil from './src/features/perfil/PantallaPerfil';
 import PantallaRestaurantes from './src/features/restaurantes/PantallaRestaurantes';
 import PantallaMesas from './src/features/restaurantes/PantallaMesas';
+import PantallaMenu from './src/features/menu/PantallaMenu';
+import { menuRestaurante } from './src/features/menu/menu.datos-prueba';
+import { agregarPlato, type LineaCarrito } from './src/features/menu/menu.models';
 import { crearRestaurantesPrueba } from './src/features/restaurantes/restaurantes.datos-prueba';
 import type { Restaurante, SeleccionMesa } from './src/features/restaurantes/restaurantes.models';
 import { actualizarCuenta, autenticarClientePrueba, crearCuenta, cuentaInicial, validarUnicidad, type CuentaPrueba } from './src/features/cliente/cuentas.prueba';
@@ -20,12 +23,13 @@ import type { DatosRegistro, ErroresRegistro } from './src/features/registro/reg
 
 /** Punto de entrada y navegación inicial de la aplicación móvil. */
 export default function App() {
-  const [pantalla, setPantalla] = useState<'login' | 'registro' | 'perfil' | 'restaurantes' | 'mesas'>('login');
+  const [pantalla, setPantalla] = useState<'login' | 'registro' | 'perfil' | 'restaurantes' | 'mesas' | 'menu'>('login');
   const [restaurantes, setRestaurantes] = useState<Restaurante[]>(() => crearRestaurantesPrueba(Date.now()));
   const [ahora, setAhora] = useState(Date.now);
   const [idRestaurante, setIdRestaurante] = useState<number | null>(null);
   const [comensales, setComensales] = useState(1);
   const [seleccionMesa, setSeleccionMesa] = useState<SeleccionMesa | null>(null);
+  const [carrito, setCarrito] = useState<LineaCarrito[]>([]);
   const restauranteSeleccionado = restaurantes.find(restaurante => restaurante.idRestaurante === idRestaurante);
   const [cuentas, setCuentas] = useState<CuentaPrueba[]>([cuentaInicial]);
   const [cedulaSesion, setCedulaSesion] = useState<string | null>(null);
@@ -38,12 +42,14 @@ export default function App() {
   });
 
   useEffect(() => {
-    if (pantalla !== 'registro' && pantalla !== 'perfil' && pantalla !== 'mesas') return;
+    if (pantalla !== 'registro' && pantalla !== 'perfil' && pantalla !== 'mesas' && pantalla !== 'menu') return;
     const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
       if (pantalla === 'registro') setPantalla('login');
+      else if (pantalla === 'menu') setPantalla('mesas');
       else {
         setIdRestaurante(null);
         setSeleccionMesa(null);
+        setCarrito([]);
         setComensales(1);
         setPantalla('restaurantes');
       }
@@ -89,6 +95,7 @@ export default function App() {
     setCedulaSesion(null);
     setIdRestaurante(null);
     setSeleccionMesa(null);
+    setCarrito([]);
     setComensales(1);
     setPantalla('login');
   }
@@ -103,12 +110,14 @@ export default function App() {
     setIdRestaurante(id);
     setComensales(1);
     setSeleccionMesa(null);
+    setCarrito([]);
     setPantalla('mesas');
   }
 
   function volverRestaurantes() {
     setIdRestaurante(null);
     setSeleccionMesa(null);
+    setCarrito([]);
     setComensales(1);
     setPantalla('restaurantes');
   }
@@ -126,10 +135,17 @@ export default function App() {
         case 'perfil':
           return <PantallaPerfil cliente={cuentaSesion.datos} onGuardar={guardarPerfil} onEliminar={eliminarPerfil}
             onCerrarSesion={cerrarSesion} onVolver={volverRestaurantes} />;
+        case 'menu':
+          if (restauranteSeleccionado && seleccionMesa) {
+            const menu = menuRestaurante(restauranteSeleccionado.idRestaurante);
+            return <PantallaMenu restaurante={restauranteSeleccionado} seleccion={seleccionMesa} menu={menu} carrito={carrito}
+              onAgregar={idPlato => setCarrito(actual => agregarPlato(actual, idPlato))} onVolver={() => setPantalla('mesas')} />;
+          }
+          break;
         case 'mesas':
           if (restauranteSeleccionado) {
             return <PantallaMesas restaurante={restauranteSeleccionado} ahora={ahora} comensales={comensales} seleccion={seleccionMesa}
-              onComensales={setComensales} onSeleccionar={setSeleccionMesa} onVolver={volverRestaurantes} />;
+              onComensales={setComensales} onSeleccionar={setSeleccionMesa} onVolver={volverRestaurantes} onContinuar={() => setPantalla('menu')} />;
           }
           break;
         case 'restaurantes':

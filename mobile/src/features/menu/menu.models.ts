@@ -1,0 +1,35 @@
+/** Plato ofrecido por el restaurante seleccionado y su precio de venta en colones. */
+export interface PlatoMenu {
+  idPlato: number;
+  nombre: string;
+  descripcion: string;
+  categorias: string[];
+  calorias: number;
+  tiempoPreparacion: number;
+  precio: number;
+}
+
+/** Una línea del carrito en preparación. */
+export interface LineaCarrito {
+  idPlato: number;
+  cantidad: number;
+}
+
+/** Suma una unidad al plato, conservando una sola línea por identificador. */
+export function agregarPlato(carrito: LineaCarrito[], idPlato: number): LineaCarrito[] {
+  const linea = carrito.find(item => item.idPlato === idPlato);
+  return linea
+    ? carrito.map(item => item.idPlato === idPlato ? { ...item, cantidad: item.cantidad + 1 } : item)
+    : [...carrito, { idPlato, cantidad: 1 }];
+}
+
+/** Importe de los platos seleccionados según los precios del menú. */
+export function totalCarrito(menu: readonly PlatoMenu[], carrito: readonly LineaCarrito[]): number {
+  return menu.reduce((total, plato) => total + plato.precio * (carrito.find(item => item.idPlato === plato.idPlato)?.cantidad ?? 0), 0);
+}
+
+const moneda = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC', maximumFractionDigits: 0 });
+
+export function formatoPrecio(precio: number): string {
+  return moneda.format(precio);
+}
