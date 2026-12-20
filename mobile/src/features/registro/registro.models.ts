@@ -1,7 +1,7 @@
 import { provincias } from './ubicaciones';
 
-/** Datos que se solicitan al cliente para registrar una cuenta. */
-export interface DatosRegistro {
+/** Datos personales y de contacto de un cliente. */
+export interface DatosCliente {
   cedula: string;
   nombre1: string;
   nombre2: string;
@@ -13,6 +13,10 @@ export interface DatosRegistro {
   distrito: string;
   telefonos: string[];
   correo: string;
+}
+
+/** Datos del formulario de alta o edición de un cliente. */
+export interface DatosRegistro extends DatosCliente {
   contrasena: string;
   confirmarContrasena: string;
 }
@@ -37,7 +41,7 @@ function fechaValida(valor: string): boolean {
 }
 
 /** Valida los datos de registro sin modificar el formulario. */
-export function validarRegistro(datos: DatosRegistro): ErroresRegistro {
+export function validarRegistro(datos: DatosRegistro, exigirContrasena = true): ErroresRegistro {
   const errores: ErroresRegistro = {};
   if (!/^\d+$/.test(datos.cedula.trim())) errores.cedula = 'Ingresa un número de cédula válido.';
   if (!datos.nombre1.trim()) errores.nombre1 = 'Ingresa tu primer nombre.';
@@ -57,7 +61,19 @@ export function validarRegistro(datos: DatosRegistro): ErroresRegistro {
     errores.telefonos = 'Elimina los números de teléfono repetidos.';
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo.trim())) errores.correo = 'Ingresa un correo electrónico válido.';
-  if (!datos.contrasena.trim()) errores.contrasena = 'Ingresa una contraseña.';
-  if (!datos.confirmarContrasena || datos.confirmarContrasena !== datos.contrasena) errores.confirmarContrasena = 'Las contraseñas deben coincidir.';
+  if (exigirContrasena || datos.contrasena || datos.confirmarContrasena) {
+    if (!datos.contrasena.trim()) errores.contrasena = 'Ingresa una contraseña.';
+    if (!datos.confirmarContrasena || datos.confirmarContrasena !== datos.contrasena) errores.confirmarContrasena = 'Las contraseñas deben coincidir.';
+  }
   return errores;
+}
+
+/** Extrae los datos del cliente y descarta los campos de contraseña del formulario. */
+export function extraerDatosCliente(datos: DatosRegistro): DatosCliente {
+  return {
+    cedula: datos.cedula.trim(), nombre1: datos.nombre1.trim(), nombre2: datos.nombre2.trim(),
+    apellido1: datos.apellido1.trim(), apellido2: datos.apellido2.trim(), fechaNacimiento: datos.fechaNacimiento,
+    provincia: datos.provincia, canton: datos.canton, distrito: datos.distrito,
+    telefonos: datos.telefonos.map(telefono => telefono.trim()), correo: datos.correo.trim().toLowerCase(),
+  };
 }

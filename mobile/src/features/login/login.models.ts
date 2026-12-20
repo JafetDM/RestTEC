@@ -14,9 +14,3 @@ export function validarLogin(credenciales: CredencialesCliente): ErroresLogin {
   if (!credenciales.contrasena.trim()) errores.contrasena = 'Escribe tu contraseña.';
   return errores;
 }
-
-/** Cuenta ficticia del Sprint 1. Se sustituirá por la autenticación del API. */
-export function autenticarClientePrueba(credenciales: CredencialesCliente): boolean {
-  return credenciales.correo.trim().toLowerCase() === 'cliente@resttec.test'
-    && credenciales.contrasena === 'RestTEC-Prueba123';
-}

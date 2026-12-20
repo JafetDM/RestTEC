@@ -26,4 +26,4 @@ Expo Go permite probar las pantallas durante el desarrollo. Para compilar e inst
 - Correo `cliente@resttec.test`
 - Contraseña `RestTEC-Prueba123`
 
-El acceso ficticio comprueba el formulario mientras se prepara la autenticación de clientes mediante el API.
+El acceso de prueba permite consultar el perfil, actualizar datos, cambiar la contraseña, cerrar sesión y eliminar la cuenta. También se pueden crear nuevas cuentas desde el registro. Las cuentas viven en memoria y se reinician al recargar la aplicación. La autenticación real se conectará al API durante el Sprint 2.

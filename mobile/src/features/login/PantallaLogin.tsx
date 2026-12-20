@@ -1,21 +1,24 @@
-import { useState } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Campo from '../../componentes/Campo';
 import { colores, fuentes } from '../../tema';
-import { autenticarClientePrueba, validarLogin, type CredencialesCliente, type ErroresLogin } from './login.models';
+import { validarLogin, type CredencialesCliente, type ErroresLogin } from './login.models';
 
 interface Props {
   onRegistro: () => void;
+  onIniciarSesion: (credenciales: CredencialesCliente) => Promise<boolean>;
 }
 
 /** Inicio de sesión del cliente con la identidad visual del sitio web. */
-export default function PantallaLogin({ onRegistro }: Props) {
+export default function PantallaLogin({ onRegistro, onIniciarSesion }: Props) {
   const [credenciales, setCredenciales] = useState<CredencialesCliente>({ correo: '', contrasena: '' });
   const [errores, setErrores] = useState<ErroresLogin>({});
   const [errorAcceso, setErrorAcceso] = useState('');
   const [verContrasena, setVerContrasena] = useState(false);
+  const [cargando, setCargando] = useState(false);
+  const envioEnCurso = useRef(false);
   const { width } = useWindowDimensions();
   const dientes = Math.ceil(Math.min(width - 40, 440) / 18);
 
@@ -25,19 +28,23 @@ export default function PantallaLogin({ onRegistro }: Props) {
     setErrorAcceso('');
   }
 
-  function iniciarSesion() {
+  async function iniciarSesion() {
+    if (envioEnCurso.current) return;
     Keyboard.dismiss();
     const erroresFormulario = validarLogin(credenciales);
     setErrores(erroresFormulario);
     setErrorAcceso('');
     if (Object.keys(erroresFormulario).length > 0) return;
-    if (!autenticarClientePrueba(credenciales)) {
-      setErrorAcceso('Correo o contraseña incorrectos.');
-      return;
+    envioEnCurso.current = true;
+    setCargando(true);
+    try {
+      if (!await onIniciarSesion(credenciales)) setErrorAcceso('Correo o contraseña incorrectos.');
+    } catch {
+      setErrorAcceso('No se pudo iniciar sesión. Intenta nuevamente.');
+    } finally {
+      envioEnCurso.current = false;
+      setCargando(false);
     }
-    setCredenciales(actual => ({ ...actual, contrasena: '' }));
-    setVerContrasena(false);
-    Alert.alert('Inicio de sesión de prueba correcto', 'La cuenta de prueba del cliente fue reconocida. Las vistas de restaurantes y pedidos se integrarán en las próximas tareas.');
   }
 
   return (
@@ -59,10 +66,10 @@ export default function PantallaLogin({ onRegistro }: Props) {
                 {errorAcceso ? <Text accessibilityLiveRegion="polite" style={estilos.errorAcceso}>{errorAcceso}</Text> : null}
                 <View style={estilos.campos}>
                   <Campo etiqueta="Correo electrónico" value={credenciales.correo} placeholder="correo@ejemplo.com"
-                    autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address"
+                    autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" editable={!cargando}
                     error={errores.correo} onChangeText={valor => actualizar('correo', valor)} />
                   <Campo etiqueta="Contraseña" value={credenciales.contrasena} placeholder="Ingresa tu contraseña"
-                    secureTextEntry={!verContrasena} autoCapitalize="none" autoCorrect={false} autoComplete="current-password"
+                    secureTextEntry={!verContrasena} autoCapitalize="none" autoCorrect={false} autoComplete="current-password" editable={!cargando}
                     error={errores.contrasena} onChangeText={valor => actualizar('contrasena', valor)} onSubmitEditing={iniciarSesion}
                     accion={
                       <Pressable accessibilityRole="button" accessibilityLabel={verContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
@@ -71,12 +78,12 @@ export default function PantallaLogin({ onRegistro }: Props) {
                       </Pressable>
                     } />
                 </View>
-                <Pressable accessibilityRole="button" onPress={iniciarSesion} style={({ pressed }) => [estilos.boton, pressed && estilos.botonPulsado]}>
-                  <Text style={estilos.textoBoton}>Iniciar sesión</Text>
+                <Pressable accessibilityRole="button" onPress={iniciarSesion} disabled={cargando} accessibilityState={{ disabled: cargando }} style={({ pressed }) => [estilos.boton, pressed && estilos.botonPulsado]}>
+                  <Text style={estilos.textoBoton}>{cargando ? 'Iniciando sesión…' : 'Iniciar sesión'}</Text>
                 </Pressable>
                 <View style={estilos.registro}>
                   <Text style={estilos.ayuda}>¿Todavía no tienes cuenta?</Text>
-                  <Pressable accessibilityRole="button" onPress={onRegistro} style={estilos.enlace}>
+                  <Pressable accessibilityRole="button" onPress={onRegistro} disabled={cargando} style={estilos.enlace}>
                     <Text style={estilos.textoEnlace}>Crear una cuenta</Text>
                   </Pressable>
                 </View>
