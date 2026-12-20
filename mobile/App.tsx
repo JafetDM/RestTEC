@@ -192,6 +192,7 @@ export default function App() {
             filtro={filtroPedidos} onFiltro={setFiltroPedidos}
             onInicio={volverInicio} onRestaurantes={volverRestaurantes} onVerPedido={id => {
               setIdPedidoConfirmado(id);
+              setAhora(Date.now());
               setPantalla('detallePedido');
             }} />;
         case 'perfil':
@@ -200,7 +201,7 @@ export default function App() {
         case 'pedidoConfirmado':
         case 'detallePedido': {
           const pedido = pedidos.find(item => item.idPedido === idPedidoConfirmado && item.cedulaCliente === cuentaSesion.datos.cedula);
-          if (pedido) return <PantallaPedidoConfirmado pedido={pedido} onInicio={volverInicio} desdeMisPedidos={pantalla === 'detallePedido'}
+          if (pedido) return <PantallaPedidoConfirmado pedido={pedido} ahora={ahora} onInicio={volverInicio} desdeMisPedidos={pantalla === 'detallePedido'}
             onFinalizar={pantalla === 'detallePedido' ? () => setPantalla('misPedidos') : volverRestaurantes} />;
           break;
         }

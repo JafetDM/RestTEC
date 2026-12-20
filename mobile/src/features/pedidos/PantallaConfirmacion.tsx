@@ -1,4 +1,5 @@
 import BotonPresion from '../../componentes/BotonPresion';
+import AvancePlato from './AvancePlato';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -96,7 +97,7 @@ export default function PantallaConfirmacion({ restaurante, seleccion, capacidad
 }
 
 /** Comprobante local del pedido generado correctamente. */
-export function PantallaPedidoConfirmado({ pedido, onFinalizar, onInicio, desdeMisPedidos = false }: { pedido: PedidoConfirmado; onFinalizar: () => void; onInicio: () => void; desdeMisPedidos?: boolean }) {
+export function PantallaPedidoConfirmado({ pedido, ahora, onFinalizar, onInicio, desdeMisPedidos = false }: { pedido: PedidoConfirmado; ahora: number; onFinalizar: () => void; onInicio: () => void; desdeMisPedidos?: boolean }) {
   const total = totalPedido(pedido);
   return (
     <SafeAreaView style={estilos.seguro} edges={['top', 'bottom', 'left', 'right']}>
@@ -114,7 +115,13 @@ export function PantallaPedidoConfirmado({ pedido, onFinalizar, onInicio, desdeM
           <Text style={estilos.restaurante}>{pedido.restaurante}</Text>
           <Text style={estilos.nombre}>Mesa {pedido.seleccion.numeroMesa} · {pedido.seleccion.comensales} {pedido.seleccion.comensales === 1 ? 'comensal' : 'comensales'}</Text>
           <Text style={estilos.descripcion}>{formatoPeriodo(pedido.seleccion.periodo)}</Text>
-          {pedido.platos.map(plato => (
+          {desdeMisPedidos ? (
+            <>
+              <Text accessibilityRole="header" style={estilos.tituloAvance}>Avance por plato</Text>
+              <Text style={estilos.descripcion}>El avance se estima según el tiempo. El chef confirma cuándo está listo cada plato.</Text>
+              {pedido.platos.map(plato => <AvancePlato key={plato.idPlato} pedido={pedido} plato={plato} ahora={ahora} />)}
+            </>
+          ) : pedido.platos.map(plato => (
             <View key={plato.idPlato} style={estilos.filaPlato}>
               <Text style={[estilos.nombre, estilos.informacion]}>{plato.cantidad} × {plato.nombre}</Text>
               <Text style={estilos.precio}>{formatoPrecio(plato.cantidad * plato.precio)}</Text>
@@ -159,6 +166,7 @@ const estilos = StyleSheet.create({
   pasoDeshabilitado: { opacity: 0.4 },
   pasoTexto: { color: colores.verde, fontSize: 24, fontFamily: fuentes.bold },
   numero: { color: colores.oscuro, minWidth: 24, textAlign: 'center', fontSize: 19, fontFamily: fuentes.bold },
+  tituloAvance: { color: colores.verde, fontSize: 19, fontFamily: fuentes.bold, borderTopWidth: 1, borderTopColor: colores.borde, paddingTop: 12, marginTop: 4 },
   filaPlato: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colores.borde },
   precio: { color: colores.verde, fontSize: 17, fontFamily: fuentes.bold },
   exito: { backgroundColor: colores.fondo, borderRadius: 36, width: 72, height: 72, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginVertical: 8 },

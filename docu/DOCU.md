@@ -87,7 +87,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
 | MongoDB (feedback) | — | No iniciado |
-| Móvil (React Native) | `mobile/` | US09 (AB#92–AB#95) implementada y probada con datos ficticios en Expo Go. US10 (AB#97–AB#100) implementada y probada con datos ficticios en el emulador. US11 en progreso, AB#102 implementada y probada. APK nativa pendiente. |
+| Móvil (React Native) | `mobile/` | US09 (AB#92–AB#95) implementada y probada con datos ficticios en Expo Go. US10 (AB#97–AB#100) implementada y probada con datos ficticios en el emulador. US11 en progreso, AB#102 y AB#103 implementadas y probadas. APK nativa pendiente. |
 
 ## 4. Seguimiento de User Stories
 
@@ -233,8 +233,11 @@ El proyecto se inicia desde `mobile/` con `npm run android`. La guía local est�
 | Tarea | Descripción | Estado |
 |---|---|---|
 | AB#102 | Maquetar la lista de pedidos activos | Implementado y probado con datos ficticios |
+| AB#103 | Maquetar el avance por plato | Implementado y probado con datos ficticios |
 
 **AB#102** (`mobile/src/features/pedidos/`): Mis pedidos muestra por defecto los pedidos activos del cliente (pendientes, en preparación y listos) e incluye una pestaña para los entregados. Cada tarjeta muestra restaurante, mesa, comensales, periodo, importe y estado. Al abrir el detalle se conserva la pestaña seleccionada al regresar. Los estados usan los mismos identificadores que PEDIDO en la web (`NO_REALIZADO`, `EN_PREPARACION`, `LISTO`, `ENTREGADO`). Se incluyen tres pedidos activos y uno entregado de uso exclusivo de la cuenta de demostración, con precios del menú de cada restaurante. Los pedidos creados desde la app se añaden al mismo listado en memoria y las entregas no bloquean periodos de mesa. Se comprobaron el filtrado, los importes, la reserva, la navegación entre lista y detalle, la incorporación de un pedido nuevo, TypeScript y la exportación Android. Los porcentajes de preparación de cada plato se abordan en AB#103.
+
+**AB#103** (`mobile/src/features/pedidos/avance.models.ts` y `AvancePlato.tsx`): el detalle del pedido muestra una barra individual por plato con el porcentaje estimado de avance, porcentaje restante y minutos aproximados. Como en la vista de cocina (D-57), se calcula con el tiempo transcurrido desde `PEDIDO.Fecha_hora` dividido entre `INCLUYE.Tiempo_estimado` y limitado al intervalo de 0 a 100 %. El reloj de la app se actualiza cada 30 s. En Sprint 1 el tiempo estimado se inicializa con el tiempo base del menú, y el Sprint 2 lo calculará en el API a partir de la carga de cocina y los ingredientes. Las reservas futuras muestran 0 % hasta su horario. El estado `completado` proviene de la confirmación del chef, por lo que una barra al 100 % sin confirmar permanece en espera. El pedido de prueba #1902 incluye platos en preparación, uno confirmado y otro cuyo tiempo se cumplió sin confirmación. Se verificaron 17 casos de cálculo, la exportación Android y TypeScript. En el emulador se comprobó el cambio automático de 50 % a 52 %, el estado confirmado y la espera de confirmación.
 
 ### US12 – Reportes gerenciales y generador de PDF con datos de prueba (completa)
 

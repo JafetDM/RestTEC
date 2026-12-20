@@ -6,6 +6,10 @@ export interface PlatoPedido extends LineaCarrito {
   nombre: string;
   precio: number;
   tiempoPreparacion: number;
+  /** Tiempo estimado de INCLUYE en minutos. */
+  tiempoEstimado: number;
+  /** Confirmación de que el chef terminó el plato. */
+  completado: boolean;
 }
 
 /** Estados de PEDIDO, compartidos con la vista web de cocina. */
@@ -75,7 +79,10 @@ export function crearPedido(idPedido: number, cedulaCliente: string, restaurante
     seleccion: { ...seleccion, periodo: { ...seleccion.periodo } },
     platos: carrito.map(linea => {
       const plato = menu.find(item => item.idPlato === linea.idPlato)!;
-      return { ...linea, nombre: plato.nombre, precio: plato.precio, tiempoPreparacion: plato.tiempoPreparacion };
+      return {
+        ...linea, nombre: plato.nombre, precio: plato.precio,
+        tiempoPreparacion: plato.tiempoPreparacion, tiempoEstimado: plato.tiempoPreparacion, completado: false,
+      };
     }),
   };
 }

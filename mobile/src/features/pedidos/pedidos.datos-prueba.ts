@@ -12,10 +12,15 @@ export function crearPedidosPrueba(ahora: number, cedulaCliente: string): Pedido
   const heredia = restaurantes[2];
 
   function pedido(id: number, restaurante: typeof cartago, seleccion: SeleccionMesa, fecha: number,
-    estado: EstadoPedido, carrito: LineaCarrito[], observaciones = ''): PedidoConfirmado {
+    estado: EstadoPedido, carrito: LineaCarrito[], observaciones = '', completados: number[] = []): PedidoConfirmado {
+    const nuevo = crearPedido(id, cedulaCliente, restaurante, seleccion, menuRestaurante(restaurante.idRestaurante), carrito, fecha, observaciones);
     return {
-      ...crearPedido(id, cedulaCliente, restaurante, seleccion, menuRestaurante(restaurante.idRestaurante), carrito, fecha, observaciones),
+      ...nuevo,
       estado,
+      platos: nuevo.platos.map(plato => ({
+        ...plato,
+        completado: estado === 'LISTO' || estado === 'ENTREGADO' || completados.includes(plato.idPlato),
+      })),
     };
   }
 
@@ -36,7 +41,7 @@ export function crearPedidosPrueba(ahora: number, cedulaCliente: string): Pedido
   return [
     pedido(1901, cartago, reserva, ahora, 'NO_REALIZADO', [{ idPlato: 4, cantidad: 4 }, { idPlato: 12, cantidad: 4 }]),
     pedido(1902, sanJose, mesa(2, 2, 3, ahora - 12 * minutos, ahora + 90 * minutos), ahora - 12 * minutos,
-      'EN_PREPARACION', [{ idPlato: 1, cantidad: 2 }, { idPlato: 5, cantidad: 1 }, { idPlato: 12, cantidad: 3 }], 'Un arroz con pollo sin maíz.'),
+      'EN_PREPARACION', [{ idPlato: 1, cantidad: 2 }, { idPlato: 5, cantidad: 1 }, { idPlato: 12, cantidad: 3 }, { idPlato: 11, cantidad: 1 }], 'Un arroz con pollo sin maíz.', [12]),
     pedido(1903, heredia, mesa(3, 2, 2, ahora - 30 * minutos, ahora + 60 * minutos), ahora - 30 * minutos,
       'LISTO', [{ idPlato: 3, cantidad: 2 }, { idPlato: 11, cantidad: 2 }]),
     pedido(1904, cartago, mesa(1, 6, 2, ahora - 24 * 60 * minutos, ahora - 22 * 60 * minutos), ahora - 24 * 60 * minutos,
