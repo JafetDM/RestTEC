@@ -22,6 +22,25 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/administracion/inicio').then((m) => m.InicioAdministracion),
       },
+      // Administración: gestión de restaurantes y mesas (US04).
+      {
+        path: 'administracion/restaurantes/nuevo',
+        title: 'Nuevo restaurante | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import(
+            './features/administracion/restaurantes/formulario-restaurante/formulario-restaurante'
+          ).then((m) => m.FormularioRestaurante),
+      },
+      {
+        path: 'administracion/restaurantes/:idRestaurante/editar',
+        title: 'Editar restaurante | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import(
+            './features/administracion/restaurantes/formulario-restaurante/formulario-restaurante'
+          ).then((m) => m.FormularioRestaurante),
+      },
       {
         path: 'restaurante',
         title: 'Restaurante | RestTEC',

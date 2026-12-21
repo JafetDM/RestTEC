@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PROVINCIAS_CR, formatearUbicacion } from '../../../../core/ubicaciones/ubicaciones.datos';
 import { ErrorRestaurantes, RestaurantesApi } from '../restaurantes-api';
 import { RestaurantesAvisos } from '../restaurantes-avisos';
@@ -15,6 +16,7 @@ import {
  */
 @Component({
   selector: 'app-lista-restaurantes',
+  imports: [RouterLink],
   templateUrl: './lista-restaurantes.html',
   styleUrl: './lista-restaurantes.scss',
 })

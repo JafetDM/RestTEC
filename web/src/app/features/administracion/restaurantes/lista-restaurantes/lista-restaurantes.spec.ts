@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ErrorRestaurantes, RestaurantesApi, RestaurantesApiPrueba } from '../restaurantes-api';
@@ -21,6 +22,7 @@ describe('ListaRestaurantes', () => {
     TestBed.configureTestingModule({
       imports: [ListaRestaurantes],
       providers: [
+        provideRouter([]),
         { provide: RestaurantesApi, useValue: api },
         { provide: RestaurantesAvisos, useValue: avisos },
       ],

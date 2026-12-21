@@ -3,12 +3,17 @@
     <h1>Restaurantes</h1>
     <p>Listado de locales registrados con su ubicación, gerente, teléfonos, capacidad y mesas.</p>
   </div>
-  @if (!cargando() && !errorCarga()) {
-    <p class="encabezado__resumen">
-      {{ restaurantes().length }}
-      {{ restaurantes().length === 1 ? 'restaurante' : 'restaurantes' }}
-    </p>
-  }
+  <div class="encabezado__acciones">
+    @if (!cargando() && !errorCarga()) {
+      <p class="encabezado__resumen">
+        {{ restaurantes().length }}
+        {{ restaurantes().length === 1 ? 'restaurante' : 'restaurantes' }}
+      </p>
+    }
+    <a class="btn btn-primary btn-sm" routerLink="/administracion/restaurantes/nuevo">
+      Nuevo restaurante
+    </a>
+  </div>
 </header>
 
 @if (cargando()) {
@@ -148,6 +153,13 @@
                     Cancelar
                   </button>
                 } @else {
+                  <a
+                    class="btn btn-sm btn-outline-secondary"
+                    [routerLink]="['/administracion/restaurantes', rest.idRestaurante, 'editar']"
+                    [attr.aria-label]="'Editar ' + rest.nombre"
+                  >
+                    Editar
+                  </a>
                   <button
                     class="btn btn-sm btn-outline-danger"
                     type="button"
