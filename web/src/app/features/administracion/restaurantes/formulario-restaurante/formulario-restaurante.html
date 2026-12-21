@@ -1,0 +1,252 @@
+<app-nav-administracion />
+
+<header class="encabezado">
+  <div>
+    <h1>{{ esEdicion() ? 'Editar restaurante' : 'Nuevo restaurante' }}</h1>
+    <p>
+      {{
+        esEdicion()
+          ? 'Actualiza la información, ubicación, gerente o teléfonos del local.'
+          : 'Registra un nuevo restaurante con su ubicación, gerente y teléfonos de contacto.'
+      }}
+    </p>
+  </div>
+  <a class="btn btn-sm btn-outline-secondary" routerLink="/administracion">Volver al listado</a>
+</header>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando formulario…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Volver a cargar
+    </button>
+  </div>
+} @else {
+  <form class="tarjeta" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    @if (enviado() && form.invalid) {
+      <div class="alert alert-danger py-2" role="alert">
+        Revisa los campos marcados antes de guardar.
+      </div>
+    }
+
+    @if (errorEnvio(); as mensaje) {
+      <div class="alert alert-danger py-2" role="alert">
+        {{ mensaje }}
+      </div>
+    }
+
+    <div class="grupo">
+      <label class="form-label" for="rest-nombre">Nombre del restaurante</label>
+      <input
+        id="rest-nombre"
+        class="form-control"
+        type="text"
+        formControlName="nombre"
+        placeholder="Ej. RestTEC Cartago Centro"
+        [class.is-invalid]="mostrarError('nombre')"
+        [attr.aria-invalid]="mostrarError('nombre')"
+      />
+      @if (mostrarError('nombre')) {
+        <div class="invalid-feedback">Escribe el nombre del restaurante.</div>
+      }
+    </div>
+
+    <fieldset class="seccion">
+      <legend>Ubicación</legend>
+      <div class="grid-ubicacion">
+        <div>
+          <label class="form-label" for="rest-provincia">Provincia</label>
+          <select
+            id="rest-provincia"
+            class="form-select"
+            formControlName="idProvincia"
+            [class.is-invalid]="mostrarError('idProvincia')"
+            [attr.aria-invalid]="mostrarError('idProvincia')"
+            (change)="alCambiarProvincia()"
+          >
+            <option [ngValue]="null">Elige una provincia</option>
+            @for (prov of provincias; track prov.idProvincia) {
+              <option [ngValue]="prov.idProvincia">{{ prov.nombre }}</option>
+            }
+          </select>
+          @if (mostrarError('idProvincia')) {
+            <div class="invalid-feedback">Selecciona la provincia.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="rest-canton">Cantón</label>
+          <select
+            id="rest-canton"
+            class="form-select"
+            formControlName="idCanton"
+            [class.is-invalid]="mostrarError('idCanton')"
+            [attr.aria-invalid]="mostrarError('idCanton')"
+            (change)="alCambiarCanton()"
+          >
+            <option [ngValue]="null">
+              {{ cantones().length === 0 ? 'Primero elige provincia' : 'Elige un cantón' }}
+            </option>
+            @for (canton of cantones(); track canton.idCanton) {
+              <option [ngValue]="canton.idCanton">{{ canton.nombre }}</option>
+            }
+          </select>
+          @if (mostrarError('idCanton')) {
+            <div class="invalid-feedback">Selecciona el cantón.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="rest-distrito">Distrito</label>
+          <select
+            id="rest-distrito"
+            class="form-select"
+            formControlName="idDistrito"
+            [class.is-invalid]="mostrarError('idDistrito')"
+            [attr.aria-invalid]="mostrarError('idDistrito')"
+          >
+            <option [ngValue]="null">
+              {{ distritos().length === 0 ? 'Primero elige cantón' : 'Elige un distrito' }}
+            </option>
+            @for (distrito of distritos(); track distrito.idDistrito) {
+              <option [ngValue]="distrito.idDistrito">{{ distrito.nombre }}</option>
+            }
+          </select>
+          @if (mostrarError('idDistrito')) {
+            <div class="invalid-feedback">Selecciona el distrito.</div>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="grid-dos">
+      <div>
+        <label class="form-label" for="rest-capacidad">Capacidad (personas)</label>
+        <input
+          id="rest-capacidad"
+          class="form-control"
+          type="number"
+          inputmode="numeric"
+          [min]="capMin"
+          [max]="capMax"
+          step="1"
+          formControlName="capacidad"
+          [class.is-invalid]="mostrarError('capacidad')"
+          [attr.aria-invalid]="mostrarError('capacidad')"
+        />
+        @if (mostrarError('capacidad')) {
+          <div class="invalid-feedback">
+            Usa un entero entre {{ capMin }} y {{ capMax }}.
+          </div>
+        } @else if (esEdicion() && capacidadMinimaMesas() > 0) {
+          <p class="ayuda">
+            Capacidad asignada actualmente en mesas: {{ capacidadMinimaMesas() }} personas.
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="form-label" for="rest-gerente">Gerente (rol Admin)</label>
+        @if (gerentes().length === 0) {
+          <div class="alert alert-warning py-2 mb-0" role="status">
+            No hay gerentes disponibles. Crea o libera un empleado con rol Admin primero.
+          </div>
+        } @else {
+          <select
+            id="rest-gerente"
+            class="form-select"
+            formControlName="idGerente"
+            [class.is-invalid]="mostrarError('idGerente')"
+            [attr.aria-invalid]="mostrarError('idGerente')"
+          >
+            <option [ngValue]="null">Elige un gerente</option>
+            @for (gerente of gerentes(); track gerente.idEmpleado) {
+              <option [ngValue]="gerente.idEmpleado">
+                {{ gerente.nombreCompleto }} ({{ gerente.correo }})
+              </option>
+            }
+          </select>
+          @if (mostrarError('idGerente')) {
+            <div class="invalid-feedback">Selecciona el gerente del restaurante.</div>
+          }
+        }
+      </div>
+    </div>
+
+    <fieldset class="seccion" formArrayName="telefonos">
+      <div class="seccion__cabecera">
+        <legend>Teléfonos de contacto</legend>
+        <button
+          class="btn btn-sm btn-outline-secondary"
+          type="button"
+          [disabled]="guardando()"
+          (click)="agregarTelefono()"
+        >
+          + Agregar teléfono
+        </button>
+      </div>
+
+      <div class="lista-telefonos">
+        @for (ctrl of telefonos.controls; track $index) {
+          <div class="fila-telefono">
+            <div class="fila-telefono__campo">
+              <label class="visually-hidden" [attr.for]="'rest-tel-' + $index">
+                Teléfono {{ $index + 1 }}
+              </label>
+              <input
+                [id]="'rest-tel-' + $index"
+                class="form-control"
+                type="tel"
+                placeholder="Ej. 2551-0000"
+                [formControlName]="$index"
+                [class.is-invalid]="mostrarErrorTelefono($index)"
+                [attr.aria-invalid]="mostrarErrorTelefono($index)"
+              />
+              @if (mostrarErrorTelefono($index)) {
+                <div class="invalid-feedback">
+                  Ingresa un teléfono válido (8 a 15 dígitos, se permiten guiones o espacios).
+                </div>
+              }
+            </div>
+            @if (telefonos.length > 1) {
+              <button
+                class="btn btn-sm btn-outline-danger"
+                type="button"
+                [disabled]="guardando()"
+                [attr.aria-label]="'Quitar teléfono ' + ($index + 1)"
+                (click)="quitarTelefono($index)"
+              >
+                Quitar
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (telefonosRepetidos()) {
+        <p class="error-bloque" role="alert">No repitas el mismo número telefónico.</p>
+      }
+    </fieldset>
+
+    <div class="pie-form">
+      <button
+        class="btn btn-primary"
+        type="submit"
+        [disabled]="guardando() || gerentes().length === 0"
+      >
+        @if (guardando()) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Guardando…
+        } @else {
+          {{ esEdicion() ? 'Guardar cambios' : 'Crear restaurante' }}
+        }
+      </button>
+      <a class="btn btn-outline-secondary" routerLink="/administracion">Cancelar</a>
+    </div>
+  </form>
+}

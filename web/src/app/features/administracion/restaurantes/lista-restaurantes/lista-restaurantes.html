@@ -1,0 +1,187 @@
+<header class="encabezado">
+  <div>
+    <h1>Restaurantes</h1>
+    <p>Listado de locales registrados con su ubicación, gerente, teléfonos, capacidad y mesas.</p>
+  </div>
+  <div class="encabezado__acciones">
+    @if (!cargando() && !errorCarga()) {
+      <p class="encabezado__resumen">
+        {{ restaurantes().length }}
+        {{ restaurantes().length === 1 ? 'restaurante' : 'restaurantes' }}
+      </p>
+    }
+    <a class="btn btn-primary btn-sm" routerLink="/administracion/restaurantes/nuevo">
+      Nuevo restaurante
+    </a>
+  </div>
+</header>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando restaurantes…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Volver a cargar
+    </button>
+  </div>
+} @else {
+  <section class="filtros" aria-label="Filtrar restaurantes">
+    <div class="filtros__busqueda">
+      <label class="form-label" for="buscar-restaurante">Buscar</label>
+      <input
+        id="buscar-restaurante"
+        class="form-control"
+        type="search"
+        placeholder="Nombre, ubicación, gerente o teléfono"
+        [value]="busqueda()"
+        (input)="alCambiarBusqueda($any($event.target).value)"
+      />
+    </div>
+
+    <div class="filtros__provincia">
+      <label class="form-label" for="filtrar-provincia">Provincia</label>
+      <select
+        id="filtrar-provincia"
+        class="form-select"
+        [value]="provinciaFiltro() ?? ''"
+        (change)="alCambiarProvincia($any($event.target).value)"
+      >
+        <option value="">Todas las provincias</option>
+        @for (prov of provincias; track prov.idProvincia) {
+          <option [value]="prov.idProvincia">{{ prov.nombre }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  @if (aviso(); as a) {
+    <div
+      class="alert py-2"
+      [class.alert-success]="a.tipo === 'exito'"
+      [class.alert-danger]="a.tipo === 'error'"
+      [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+    >
+      {{ a.texto }}
+    </div>
+  }
+
+  @if (restaurantes().length === 0) {
+    <div class="alert alert-info mb-0" role="status">
+      No hay restaurantes registrados todavía.
+    </div>
+  } @else if (filtrados().length === 0) {
+    <div class="alert alert-info d-flex flex-wrap align-items-center gap-3 mb-0" role="status">
+      <span>No se encontraron restaurantes con los filtros aplicados.</span>
+      @if (hayFiltros()) {
+        <button class="btn btn-sm btn-outline-secondary" type="button" (click)="limpiarFiltros()">
+          Limpiar filtros
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="table-responsive tabla">
+      <table class="table align-middle mb-0">
+        <caption class="visually-hidden">
+          Listado de restaurantes existentes con ubicación, gerente, teléfonos, capacidad y mesas.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Restaurante</th>
+            <th scope="col">Ubicación</th>
+            <th scope="col">Gerente</th>
+            <th scope="col" class="text-end">Capacidad</th>
+            <th scope="col" class="text-end">Mesas</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rest of filtrados(); track rest.idRestaurante) {
+            <tr [attr.data-restaurante]="rest.idRestaurante">
+              <td class="restaurante">
+                <span class="restaurante__nombre">{{ rest.nombre }}</span>
+                <ul class="telefonos" aria-label="Teléfonos">
+                  @for (tel of rest.telefonos; track tel) {
+                    <li>{{ tel }}</li>
+                  }
+                </ul>
+              </td>
+              <td class="ubicacion">{{ textoUbicacion(rest.ubicacion) }}</td>
+              <td class="gerente">
+                <span class="gerente__nombre">{{ rest.gerente.nombreCompleto }}</span>
+                <span class="gerente__correo">{{ rest.gerente.correo }}</span>
+              </td>
+              <td class="numero">
+                <span>{{ rest.capacidad }} pers.</span>
+                <span class="subdato">
+                  {{ capacidadUsada(rest.mesas) }} en mesas
+                </span>
+              </td>
+              <td class="numero">
+                <span>{{ rest.mesas.length }}</span>
+                @if (cantidadOcupadas(rest.mesas); as ocupadas) {
+                  <span class="subdato subdato--ocupada">
+                    {{ ocupadas }} {{ ocupadas === 1 ? 'ocupada' : 'ocupadas' }}
+                  </span>
+                } @else {
+                  <span class="subdato">Todas libres</span>
+                }
+              </td>
+              <td class="acciones">
+                @if (confirmando() === rest.idRestaurante) {
+                  <span class="confirmar">¿Eliminar?</span>
+                  <button
+                    class="btn btn-sm btn-danger"
+                    type="button"
+                    [disabled]="eliminando() === rest.idRestaurante"
+                    (click)="confirmarEliminacion(rest)"
+                  >
+                    @if (eliminando() === rest.idRestaurante) {
+                      <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Eliminar
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    [disabled]="eliminando() === rest.idRestaurante"
+                    (click)="cancelarEliminacion()"
+                  >
+                    Cancelar
+                  </button>
+                } @else {
+                  <a
+                    class="btn btn-sm btn-outline-secondary"
+                    [routerLink]="['/administracion/restaurantes', rest.idRestaurante, 'mesas']"
+                    [attr.aria-label]="'Gestionar mesas de ' + rest.nombre"
+                  >
+                    Mesas
+                  </a>
+                  <a
+                    class="btn btn-sm btn-outline-secondary"
+                    [routerLink]="['/administracion/restaurantes', rest.idRestaurante, 'editar']"
+                    [attr.aria-label]="'Editar ' + rest.nombre"
+                  >
+                    Editar
+                  </a>
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    type="button"
+                    [disabled]="eliminando() !== null"
+                    [attr.aria-label]="'Eliminar ' + rest.nombre"
+                    (click)="pedirConfirmacion(rest)"
+                  >
+                    Eliminar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
