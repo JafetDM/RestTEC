@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { Rol } from '../../../../core/auth/auth.models';
 import { formatearUbicacion } from '../../../../core/ubicaciones/ubicaciones.datos';
@@ -22,7 +23,7 @@ import {
  */
 @Component({
   selector: 'app-lista-empleados',
-  imports: [NavAdministracion],
+  imports: [RouterLink, NavAdministracion],
   templateUrl: './lista-empleados.html',
   styleUrl: './lista-empleados.scss',
 })

@@ -5,12 +5,17 @@
     <h1>Empleados</h1>
     <p>Personal registrado en el sistema con su rol, residencia, salario y restaurante asignado.</p>
   </div>
-  @if (!cargando() && !errorCarga()) {
-    <p class="encabezado__resumen">
-      {{ empleados().length }}
-      {{ empleados().length === 1 ? 'empleado' : 'empleados' }}
-    </p>
-  }
+  <div class="encabezado__acciones">
+    @if (!cargando() && !errorCarga()) {
+      <p class="encabezado__resumen">
+        {{ empleados().length }}
+        {{ empleados().length === 1 ? 'empleado' : 'empleados' }}
+      </p>
+    }
+    <a class="btn btn-primary btn-sm" routerLink="/administracion/empleados/nuevo">
+      Nuevo empleado
+    </a>
+  </div>
 </header>
 
 @if (cargando()) {
@@ -140,6 +145,13 @@
                     Cancelar
                   </button>
                 } @else {
+                  <a
+                    class="btn btn-sm btn-outline-secondary"
+                    [routerLink]="['/administracion/empleados', emp.idEmpleado, 'editar']"
+                    [attr.aria-label]="'Editar a ' + nombreCompleto(emp)"
+                  >
+                    Editar
+                  </a>
                   <button
                     class="btn btn-sm btn-outline-danger"
                     type="button"

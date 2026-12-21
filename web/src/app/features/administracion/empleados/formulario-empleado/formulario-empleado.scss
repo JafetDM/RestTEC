@@ -1,0 +1,131 @@
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin-bottom: 1.5rem;
+
+  h1 {
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: var(--rt-tinta-suave);
+  }
+}
+
+.estado {
+  padding: 2rem 0;
+  color: var(--rt-tinta-suave);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--rt-papel);
+  border-top: 4px solid var(--rt-maduro);
+}
+
+.seccion {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid #d7dfdb;
+  border-radius: 0.375rem;
+
+  legend {
+    float: none;
+    width: auto;
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--rt-culantro);
+  }
+}
+
+.seccion__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+
+  legend {
+    margin-bottom: 0;
+  }
+}
+
+.grid-cuatro {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+
+  @media (max-width: 991.98px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 575.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.grid-fecha {
+  margin-top: 1rem;
+  max-width: 16rem;
+}
+
+.grid-tres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.grid-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lista-telefonos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fila-telefono {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.fila-telefono__campo {
+  flex: 1 1 auto;
+  max-width: 20rem;
+}
+
+.error-bloque {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--rt-chile);
+}
+
+.pie-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e2e8e5;
+}

@@ -1,0 +1,347 @@
+<app-nav-administracion />
+
+<header class="encabezado">
+  <div>
+    <h1>{{ esEdicion() ? 'Editar empleado' : 'Nuevo empleado' }}</h1>
+    <p>
+      {{
+        esEdicion()
+          ? 'Actualiza los datos personales, residencia, salario, rol o credenciales del empleado.'
+          : 'Registra un empleado con sus datos personales, residencia, salario, rol y usuario de acceso.'
+      }}
+    </p>
+  </div>
+  <a class="btn btn-sm btn-outline-secondary" routerLink="/administracion/empleados">
+    Volver al listado
+  </a>
+</header>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando empleado…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargarEmpleado()">
+      Volver a cargar
+    </button>
+  </div>
+} @else {
+  <form class="tarjeta" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    @if (enviado() && form.invalid) {
+      <div class="alert alert-danger py-2" role="alert">
+        Revisa los campos marcados antes de guardar.
+      </div>
+    }
+
+    @if (errorEnvio(); as mensaje) {
+      <div class="alert alert-danger py-2" role="alert">
+        {{ mensaje }}
+      </div>
+    }
+
+    <fieldset class="seccion">
+      <legend>Datos personales</legend>
+      <div class="grid-cuatro">
+        <div>
+          <label class="form-label" for="emp-nombre1">Primer nombre</label>
+          <input
+            id="emp-nombre1"
+            class="form-control"
+            type="text"
+            formControlName="nombre1"
+            [class.is-invalid]="mostrarError('nombre1')"
+            [attr.aria-invalid]="mostrarError('nombre1')"
+          />
+          @if (mostrarError('nombre1')) {
+            <div class="invalid-feedback">Escribe el primer nombre.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="emp-nombre2">Segundo nombre (opcional)</label>
+          <input id="emp-nombre2" class="form-control" type="text" formControlName="nombre2" />
+        </div>
+
+        <div>
+          <label class="form-label" for="emp-apellido1">Primer apellido</label>
+          <input
+            id="emp-apellido1"
+            class="form-control"
+            type="text"
+            formControlName="apellido1"
+            [class.is-invalid]="mostrarError('apellido1')"
+            [attr.aria-invalid]="mostrarError('apellido1')"
+          />
+          @if (mostrarError('apellido1')) {
+            <div class="invalid-feedback">Escribe el primer apellido.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="emp-apellido2">Segundo apellido</label>
+          <input
+            id="emp-apellido2"
+            class="form-control"
+            type="text"
+            formControlName="apellido2"
+            [class.is-invalid]="mostrarError('apellido2')"
+            [attr.aria-invalid]="mostrarError('apellido2')"
+          />
+          @if (mostrarError('apellido2')) {
+            <div class="invalid-feedback">Escribe el segundo apellido.</div>
+          }
+        </div>
+      </div>
+
+      <div class="grid-fecha">
+        <div>
+          <label class="form-label" for="emp-fecha-nac">Fecha de nacimiento</label>
+          <input
+            id="emp-fecha-nac"
+            class="form-control"
+            type="date"
+            formControlName="fechaNacimiento"
+            [class.is-invalid]="mostrarError('fechaNacimiento')"
+            [attr.aria-invalid]="mostrarError('fechaNacimiento')"
+          />
+          @if (mostrarError('fechaNacimiento')) {
+            <div class="invalid-feedback">Ingresa una fecha válida (mayor de 18 años).</div>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="seccion">
+      <legend>Lugar de residencia</legend>
+      <div class="grid-tres">
+        <div>
+          <label class="form-label" for="emp-provincia">Provincia</label>
+          <select
+            id="emp-provincia"
+            class="form-select"
+            formControlName="idProvincia"
+            [class.is-invalid]="mostrarError('idProvincia')"
+            [attr.aria-invalid]="mostrarError('idProvincia')"
+            (change)="alCambiarProvincia()"
+          >
+            <option [ngValue]="null">Elige una provincia</option>
+            @for (prov of provincias; track prov.idProvincia) {
+              <option [ngValue]="prov.idProvincia">{{ prov.nombre }}</option>
+            }
+          </select>
+          @if (mostrarError('idProvincia')) {
+            <div class="invalid-feedback">Selecciona la provincia.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="emp-canton">Cantón</label>
+          <select
+            id="emp-canton"
+            class="form-select"
+            formControlName="idCanton"
+            [class.is-invalid]="mostrarError('idCanton')"
+            [attr.aria-invalid]="mostrarError('idCanton')"
+            (change)="alCambiarCanton()"
+          >
+            <option [ngValue]="null">
+              {{ cantones().length === 0 ? 'Primero elige provincia' : 'Elige un cantón' }}
+            </option>
+            @for (canton of cantones(); track canton.idCanton) {
+              <option [ngValue]="canton.idCanton">{{ canton.nombre }}</option>
+            }
+          </select>
+          @if (mostrarError('idCanton')) {
+            <div class="invalid-feedback">Selecciona el cantón.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="emp-distrito">Distrito</label>
+          <select
+            id="emp-distrito"
+            class="form-select"
+            formControlName="idDistrito"
+            [class.is-invalid]="mostrarError('idDistrito')"
+            [attr.aria-invalid]="mostrarError('idDistrito')"
+          >
+            <option [ngValue]="null">
+              {{ distritos().length === 0 ? 'Primero elige cantón' : 'Elige un distrito' }}
+            </option>
+            @for (distrito of distritos(); track distrito.idDistrito) {
+              <option [ngValue]="distrito.idDistrito">{{ distrito.nombre }}</option>
+            }
+          </select>
+          @if (mostrarError('idDistrito')) {
+            <div class="invalid-feedback">Selecciona el distrito.</div>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="seccion">
+      <legend>Información laboral y acceso</legend>
+      <div class="grid-dos">
+        <div>
+          <label class="form-label" for="emp-salario">Salario mensual</label>
+          <div class="input-group has-validation">
+            <span class="input-group-text">₡</span>
+            <input
+              id="emp-salario"
+              class="form-control"
+              type="number"
+              inputmode="numeric"
+              [min]="salMin"
+              [max]="salMax"
+              step="1"
+              formControlName="salario"
+              [class.is-invalid]="mostrarError('salario')"
+              [attr.aria-invalid]="mostrarError('salario')"
+            />
+            @if (mostrarError('salario')) {
+              <div class="invalid-feedback">Ingresa un monto entero positivo.</div>
+            }
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label" for="emp-rol">Rol</label>
+          <select
+            id="emp-rol"
+            class="form-select"
+            formControlName="rol"
+            [class.is-invalid]="mostrarError('rol')"
+            [attr.aria-invalid]="mostrarError('rol')"
+          >
+            <option [ngValue]="null">Elige un rol</option>
+            @for (r of roles; track r.codigo) {
+              <option [ngValue]="r.codigo">{{ r.etiqueta }}</option>
+            }
+          </select>
+          @if (mostrarError('rol')) {
+            <div class="invalid-feedback">Selecciona el rol del empleado.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="emp-correo">Usuario (correo único)</label>
+          <input
+            id="emp-correo"
+            class="form-control"
+            type="email"
+            autocomplete="off"
+            placeholder="ejemplo@resttec.test"
+            formControlName="correo"
+            [class.is-invalid]="mostrarError('correo')"
+            [attr.aria-invalid]="mostrarError('correo')"
+          />
+          @if (mostrarError('correo')) {
+            <div class="invalid-feedback">Ingresa un correo electrónico válido.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="emp-contrasena">
+            {{ esEdicion() ? 'Nueva contraseña (opcional)' : 'Contraseña' }}
+          </label>
+          <div class="input-group has-validation">
+            <input
+              id="emp-contrasena"
+              class="form-control"
+              [type]="verContrasena() ? 'text' : 'password'"
+              autocomplete="new-password"
+              [placeholder]="
+                esEdicion() ? 'Déjala vacía para conservar la actual' : 'Mínimo 8 caracteres'
+              "
+              formControlName="contrasena"
+              [class.is-invalid]="mostrarError('contrasena')"
+              [attr.aria-invalid]="mostrarError('contrasena')"
+            />
+            <button
+              class="btn btn-outline-secondary"
+              type="button"
+              (click)="alternarVerContrasena()"
+            >
+              {{ verContrasena() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+            @if (mostrarError('contrasena')) {
+              <div class="invalid-feedback">
+                Usa al menos {{ minPass }} caracteres para la contraseña.
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="seccion" formArrayName="telefonos">
+      <div class="seccion__cabecera">
+        <legend>Teléfonos de contacto</legend>
+        <button
+          class="btn btn-sm btn-outline-secondary"
+          type="button"
+          [disabled]="guardando()"
+          (click)="agregarTelefono()"
+        >
+          + Agregar teléfono
+        </button>
+      </div>
+
+      <div class="lista-telefonos">
+        @for (ctrl of telefonos.controls; track $index) {
+          <div class="fila-telefono">
+            <div class="fila-telefono__campo">
+              <label class="visually-hidden" [attr.for]="'emp-tel-' + $index">
+                Teléfono {{ $index + 1 }}
+              </label>
+              <input
+                [id]="'emp-tel-' + $index"
+                class="form-control"
+                type="tel"
+                placeholder="Ej. 8810-0001"
+                [formControlName]="$index"
+                [class.is-invalid]="mostrarErrorTelefono($index)"
+                [attr.aria-invalid]="mostrarErrorTelefono($index)"
+              />
+              @if (mostrarErrorTelefono($index)) {
+                <div class="invalid-feedback">
+                  Ingresa un teléfono válido (8 a 15 dígitos).
+                </div>
+              }
+            </div>
+            @if (telefonos.length > 1) {
+              <button
+                class="btn btn-sm btn-outline-danger"
+                type="button"
+                [disabled]="guardando()"
+                [attr.aria-label]="'Quitar teléfono ' + ($index + 1)"
+                (click)="quitarTelefono($index)"
+              >
+                Quitar
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (telefonosRepetidos()) {
+        <p class="error-bloque" role="alert">No repitas el mismo número telefónico.</p>
+      }
+    </fieldset>
+
+    <div class="pie-form">
+      <button class="btn btn-primary" type="submit" [disabled]="guardando()">
+        @if (guardando()) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Guardando…
+        } @else {
+          {{ esEdicion() ? 'Guardar cambios' : 'Registrar empleado' }}
+        }
+      </button>
+      <a class="btn btn-outline-secondary" routerLink="/administracion/empleados">Cancelar</a>
+    </div>
+  </form>
+}

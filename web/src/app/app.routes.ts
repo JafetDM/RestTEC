@@ -70,6 +70,24 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'administracion/empleados/nuevo',
+        title: 'Nuevo empleado | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import(
+            './features/administracion/empleados/formulario-empleado/formulario-empleado'
+          ).then((m) => m.FormularioEmpleado),
+      },
+      {
+        path: 'administracion/empleados/:idEmpleado/editar',
+        title: 'Editar empleado | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import(
+            './features/administracion/empleados/formulario-empleado/formulario-empleado'
+          ).then((m) => m.FormularioEmpleado),
+      },
+      {
         path: 'restaurante',
         title: 'Restaurante | RestTEC',
         canActivate: [rolGuard('ADMIN')],
