@@ -59,6 +59,16 @@ export const routes: Routes = [
             (m) => m.VistaMesas,
           ),
       },
+      // Administración: gestión de empleados y asignación (US05).
+      {
+        path: 'administracion/empleados',
+        title: 'Empleados | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import('./features/administracion/empleados/lista-empleados/lista-empleados').then(
+            (m) => m.ListaEmpleados,
+          ),
+      },
       {
         path: 'restaurante',
         title: 'Restaurante | RestTEC',

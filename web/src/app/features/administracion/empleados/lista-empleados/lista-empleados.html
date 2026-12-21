@@ -1,0 +1,160 @@
+<app-nav-administracion />
+
+<header class="encabezado">
+  <div>
+    <h1>Empleados</h1>
+    <p>Personal registrado en el sistema con su rol, residencia, salario y restaurante asignado.</p>
+  </div>
+  @if (!cargando() && !errorCarga()) {
+    <p class="encabezado__resumen">
+      {{ empleados().length }}
+      {{ empleados().length === 1 ? 'empleado' : 'empleados' }}
+    </p>
+  }
+</header>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando empleados…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Volver a cargar
+    </button>
+  </div>
+} @else {
+  <section class="filtros" aria-label="Filtrar empleados">
+    <div>
+      <label class="form-label" for="buscar-empleado">Buscar</label>
+      <input
+        id="buscar-empleado"
+        class="form-control"
+        type="search"
+        placeholder="Nombre, correo, teléfono, residencia o restaurante"
+        [value]="busqueda()"
+        (input)="alCambiarBusqueda($any($event.target).value)"
+      />
+    </div>
+
+    <div>
+      <label class="form-label" for="filtrar-rol">Rol</label>
+      <select
+        id="filtrar-rol"
+        class="form-select"
+        [value]="rolFiltro()"
+        (change)="alCambiarRol($any($event.target).value)"
+      >
+        <option value="">Todos los roles</option>
+        @for (rol of roles; track rol.codigo) {
+          <option [value]="rol.codigo">{{ rol.etiqueta }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  @if (aviso(); as a) {
+    <div
+      class="alert py-2"
+      [class.alert-success]="a.tipo === 'exito'"
+      [class.alert-danger]="a.tipo === 'error'"
+      [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+    >
+      {{ a.texto }}
+    </div>
+  }
+
+  @if (empleados().length === 0) {
+    <div class="alert alert-info mb-0" role="status">No hay empleados registrados todavía.</div>
+  } @else if (filtrados().length === 0) {
+    <div class="alert alert-info d-flex flex-wrap align-items-center gap-3 mb-0" role="status">
+      <span>No se encontraron empleados con los filtros aplicados.</span>
+      @if (hayFiltros()) {
+        <button class="btn btn-sm btn-outline-secondary" type="button" (click)="limpiarFiltros()">
+          Limpiar filtros
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="table-responsive tabla">
+      <table class="table align-middle mb-0">
+        <caption class="visually-hidden">
+          Listado de empleados con su rol, contacto, residencia, salario y restaurante asignado.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Empleado</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Residencia</th>
+            <th scope="col" class="text-end">Salario</th>
+            <th scope="col">Restaurante</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (emp of filtrados(); track emp.idEmpleado) {
+            <tr [attr.data-empleado]="emp.idEmpleado">
+              <td class="empleado">
+                <span class="empleado__nombre">{{ nombreCompleto(emp) }}</span>
+                <span class="empleado__correo">{{ emp.correo }}</span>
+                <ul class="telefonos" aria-label="Teléfonos">
+                  @for (tel of emp.telefonos; track tel) {
+                    <li>{{ tel }}</li>
+                  }
+                </ul>
+              </td>
+              <td>
+                <span class="etiqueta-rol" [attr.data-rol]="emp.rol">
+                  {{ nombreRol[emp.rol] }}
+                </span>
+              </td>
+              <td class="residencia">
+                <span>{{ textoUbicacion(emp.residencia) }}</span>
+                <span class="subdato">Nac. {{ fechaNac(emp.fechaNacimiento) }}</span>
+              </td>
+              <td class="monto">{{ colones(emp.salario) }}</td>
+              <td class="restaurante-celda">
+                <span [class.sin-asignar]="emp.rol !== 'DUENO' && emp.idRestaurante === null">
+                  {{ etiquetaRestaurante(emp) }}
+                </span>
+              </td>
+              <td class="acciones">
+                @if (confirmando() === emp.idEmpleado) {
+                  <span class="confirmar">¿Eliminar?</span>
+                  <button
+                    class="btn btn-sm btn-danger"
+                    type="button"
+                    [disabled]="eliminando() === emp.idEmpleado"
+                    (click)="confirmarEliminacion(emp)"
+                  >
+                    Eliminar
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-secondary"
+                    type="button"
+                    [disabled]="eliminando() === emp.idEmpleado"
+                    (click)="cancelarEliminacion()"
+                  >
+                    Cancelar
+                  </button>
+                } @else {
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    type="button"
+                    [disabled]="eliminando() !== null"
+                    [attr.aria-label]="'Eliminar a ' + nombreCompleto(emp)"
+                    (click)="pedirConfirmacion(emp)"
+                  >
+                    Eliminar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
