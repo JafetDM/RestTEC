@@ -30,4 +30,15 @@ El acceso de prueba permite consultar el perfil, actualizar datos, cambiar la co
 
 ## Restaurante y mesa de prueba
 
-Al iniciar sesión se muestran los restaurantes de prueba. Cartago Centro conserva las mesas ocupadas de US07. La modalidad Ahora muestra mesas libres durante el periodo vigente. La modalidad Reservar permite escoger una fecha y uno de los horarios ficticios de los próximos siete días. Los intervalos de dos horas son ejemplos del Sprint 1. La confirmación de reservas y pedidos queda para las siguientes tareas y su integración con el API.
+Al iniciar sesión se muestra el inicio personalizado. Desde Restaurantes se muestran las sucursales de prueba. Cartago Centro conserva las mesas ocupadas de US07. La modalidad Ahora muestra mesas libres durante el periodo vigente. La modalidad Reservar permite escoger una fecha y uno de los horarios ficticios de los próximos siete días. Los intervalos de dos horas son ejemplos del Sprint 1. Se puede seleccionar el menú, armar el carrito y confirmar un pedido con los comensales y observaciones. La confirmación registra el pedido en memoria. La integración con el API está prevista para el Sprint 2.
+
+## Flujo de pedidos y feedback
+
+- Desde Inicio, entrar a Restaurantes y seleccionar una mesa inmediata o una reserva futura.
+- Agregar platos al carrito, revisar cantidades y confirmar el pedido.
+- Pulsar **Ver estado del pedido** en el comprobante para consultar el avance por plato.
+- Desde Mis pedidos, alternar Activos y Entregados. La cuenta de demostración incluye los pedidos #1901 (reserva pendiente), #1902 (en preparación), #1903 (listo) y #1904 (entregado).
+- En el pedido #1904 se puede entrar a Calificar platos y registrar de una a cinco estrellas y un comentario. Se puede consultar el feedback guardado durante la ejecución.
+- El logo RestTEC regresa al inicio. Los botones de regreso y Atrás de Android recorren las pantallas anteriores.
+
+Los pedidos y calificaciones son datos ficticios en memoria. Una recarga completa restaura los datos de prueba.

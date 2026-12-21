@@ -1,4 +1,6 @@
 import BotonPresion from '../../componentes/BotonPresion';
+import AvancePlato from './AvancePlato';
+import { platosSinCalificar, type Feedback } from '../feedback/feedback.models';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -6,7 +8,7 @@ import { colores, fuentes } from '../../tema';
 import BarraCliente from '../restaurantes/BarraCliente';
 import { formatoPeriodo, type SeleccionMesa } from '../restaurantes/restaurantes.models';
 import { formatoPrecio, totalCarrito, type LineaCarrito, type PlatoMenu } from '../menu/menu.models';
-import type { PedidoConfirmado } from './pedidos.models';
+import { etiquetaEstado, totalPedido, type PedidoConfirmado } from './pedidos.models';
 
 interface Props {
   restaurante: string;
@@ -96,8 +98,12 @@ export default function PantallaConfirmacion({ restaurante, seleccion, capacidad
 }
 
 /** Comprobante local del pedido generado correctamente. */
-export function PantallaPedidoConfirmado({ pedido, onFinalizar, onInicio, desdeMisPedidos = false }: { pedido: PedidoConfirmado; onFinalizar: () => void; onInicio: () => void; desdeMisPedidos?: boolean }) {
-  const total = pedido.platos.reduce((suma, plato) => suma + plato.precio * plato.cantidad, 0);
+export function PantallaPedidoConfirmado({ pedido, ahora, onFinalizar, onInicio, desdeMisPedidos = false, feedbacks = [], onFeedback, onVerEstado }: { pedido: PedidoConfirmado; ahora: number; onFinalizar: () => void; onInicio: () => void; desdeMisPedidos?: boolean; feedbacks?: Feedback[]; onFeedback?: () => void; onVerEstado?: () => void }) {
+  const total = totalPedido(pedido);
+  const pendientesFeedback = platosSinCalificar(pedido, feedbacks).length;
+  const mostrarFeedback = desdeMisPedidos && pedido.estado === 'ENTREGADO' && Boolean(onFeedback);
+  const mostrarEstado = !desdeMisPedidos && Boolean(onVerEstado);
+  const mostrarSecundario = mostrarFeedback || mostrarEstado;
   return (
     <SafeAreaView style={estilos.seguro} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar style="light" />
@@ -109,12 +115,18 @@ export function PantallaPedidoConfirmado({ pedido, onFinalizar, onInicio, desdeM
           {!desdeMisPedidos && <Text style={[estilos.descripcion, estilos.centrado]}>Pedido de prueba registrado correctamente.</Text>}
           <Text style={[estilos.subtitulo, estilos.centrado]}>Pedido #{pedido.idPedido}</Text>
           <View style={estilos.filaPlato}>
-            <Text style={estilos.estado}>Pendiente de preparación</Text>
+            <Text style={estilos.estado}>{etiquetaEstado(pedido.estado)}</Text>
           </View>
           <Text style={estilos.restaurante}>{pedido.restaurante}</Text>
           <Text style={estilos.nombre}>Mesa {pedido.seleccion.numeroMesa} · {pedido.seleccion.comensales} {pedido.seleccion.comensales === 1 ? 'comensal' : 'comensales'}</Text>
           <Text style={estilos.descripcion}>{formatoPeriodo(pedido.seleccion.periodo)}</Text>
-          {pedido.platos.map(plato => (
+          {desdeMisPedidos ? (
+            <>
+              <Text accessibilityRole="header" style={estilos.tituloAvance}>Avance por plato</Text>
+              <Text style={estilos.descripcion}>El avance se estima según el tiempo. El chef confirma cuándo está listo cada plato.</Text>
+              {pedido.platos.map(plato => <AvancePlato key={plato.idPlato} pedido={pedido} plato={plato} ahora={ahora} />)}
+            </>
+          ) : pedido.platos.map(plato => (
             <View key={plato.idPlato} style={estilos.filaPlato}>
               <Text style={[estilos.nombre, estilos.informacion]}>{plato.cantidad} × {plato.nombre}</Text>
               <Text style={estilos.precio}>{formatoPrecio(plato.cantidad * plato.precio)}</Text>
@@ -133,8 +145,20 @@ export function PantallaPedidoConfirmado({ pedido, onFinalizar, onInicio, desdeM
           <Text style={estilos.resumenTitulo}>Total a pagar</Text>
           <Text style={estilos.total}>{formatoPrecio(total)}</Text>
         </View>
-        <BotonPresion accessibilityRole="button" onPress={onFinalizar} colorPulsado={colores.amarilloPulsado} style={estilos.boton}>
-          <Text style={estilos.botonTexto}>{desdeMisPedidos ? 'Volver a mis pedidos' : 'Volver a restaurantes'}</Text>
+        {mostrarEstado && (
+          <BotonPresion accessibilityRole="button" onPress={onVerEstado} colorPulsado={colores.amarilloPulsado} style={estilos.boton}>
+            <Text style={estilos.botonTexto}>Ver estado del pedido</Text>
+          </BotonPresion>
+        )}
+        {mostrarFeedback && (
+          <BotonPresion accessibilityRole="button" onPress={onFeedback} colorPulsado={colores.amarilloPulsado} style={estilos.boton}>
+            <Text style={estilos.botonTexto}>{pendientesFeedback > 0 ? 'Calificar platos' : 'Ver calificaciones'}</Text>
+          </BotonPresion>
+        )}
+        <BotonPresion accessibilityRole="button" onPress={onFinalizar}
+          colorPulsado={mostrarSecundario ? colores.borde : colores.amarilloPulsado}
+          style={[estilos.boton, mostrarSecundario && estilos.botonSecundario]}>
+          <Text style={[estilos.botonTexto, mostrarSecundario && estilos.textoSecundario]}>{desdeMisPedidos ? 'Volver a mis pedidos' : 'Volver a restaurantes'}</Text>
         </BotonPresion>
       </View>
     </SafeAreaView>
@@ -159,6 +183,7 @@ const estilos = StyleSheet.create({
   pasoDeshabilitado: { opacity: 0.4 },
   pasoTexto: { color: colores.verde, fontSize: 24, fontFamily: fuentes.bold },
   numero: { color: colores.oscuro, minWidth: 24, textAlign: 'center', fontSize: 19, fontFamily: fuentes.bold },
+  tituloAvance: { color: colores.verde, fontSize: 19, fontFamily: fuentes.bold, borderTopWidth: 1, borderTopColor: colores.borde, paddingTop: 12, marginTop: 4 },
   filaPlato: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colores.borde },
   precio: { color: colores.verde, fontSize: 17, fontFamily: fuentes.bold },
   exito: { backgroundColor: colores.fondo, borderRadius: 36, width: 72, height: 72, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', marginVertical: 8 },
@@ -172,5 +197,7 @@ const estilos = StyleSheet.create({
   resumenTitulo: { color: colores.amarillo, fontSize: 19, fontFamily: fuentes.bold, flex: 1 },
   total: { color: colores.papel, fontSize: 23, fontFamily: fuentes.extrabold },
   boton: { backgroundColor: colores.amarillo, borderRadius: 8, minHeight: 44, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
+  botonSecundario: { backgroundColor: colores.papel, borderWidth: 1, borderColor: colores.borde },
+  textoSecundario: { color: colores.verde },
   botonTexto: { color: colores.oscuro, fontSize: 17, fontFamily: fuentes.bold },
 });
