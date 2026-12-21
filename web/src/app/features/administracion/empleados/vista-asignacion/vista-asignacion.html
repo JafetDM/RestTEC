@@ -1,0 +1,202 @@
+<app-nav-administracion />
+
+<header class="encabezado">
+  <div>
+    <h1>Asignación de empleados</h1>
+    <p>Asigna o desasigna administradores y chefs a cada restaurante.</p>
+  </div>
+</header>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando asignación…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargar()">
+      Volver a cargar
+    </button>
+  </div>
+} @else {
+  <section class="selector-restaurante" aria-label="Seleccionar restaurante">
+    <div class="selector-restaurante__campo">
+      <label class="form-label" for="asignacion-restaurante">Restaurante</label>
+      <select
+        id="asignacion-restaurante"
+        class="form-select"
+        [value]="idRestauranteSeleccionado() ?? ''"
+        (change)="alSeleccionarRestaurante($any($event.target).value)"
+      >
+        <option value="" [selected]="idRestauranteSeleccionado() === null">
+          Elige un restaurante
+        </option>
+        @for (rest of restaurantes(); track rest.idRestaurante) {
+          <option
+            [value]="rest.idRestaurante"
+            [selected]="rest.idRestaurante === idRestauranteSeleccionado()"
+          >
+            {{ rest.nombre }} — {{ textoUbicacion(rest.ubicacion) }}
+          </option>
+        }
+      </select>
+    </div>
+  </section>
+
+  @if (aviso(); as a) {
+    <div
+      class="alert py-2"
+      [class.alert-success]="a.tipo === 'exito'"
+      [class.alert-danger]="a.tipo === 'error'"
+      [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+    >
+      {{ a.texto }}
+    </div>
+  }
+
+  @if (!restauranteSeleccionado()) {
+    <div class="alert alert-info mb-0" role="status">
+      Selecciona un restaurante arriba para gestionar su personal asignado.
+    </div>
+  } @else {
+    <section class="bloque" aria-labelledby="asignados-titulo">
+      <div class="bloque__cabecera">
+        <h2 id="asignados-titulo">
+          Personal asignado a {{ restauranteSeleccionado()!.nombre }}
+        </h2>
+        <span class="conteo">
+          {{ asignadosAlRestaurante().length }}
+          {{ asignadosAlRestaurante().length === 1 ? 'empleado' : 'empleados' }}
+        </span>
+      </div>
+
+      @if (asignadosAlRestaurante().length === 0) {
+        <div class="alert alert-info mb-0" role="status">
+          Este restaurante aún no tiene empleados asignados.
+        </div>
+      } @else {
+        <div class="table-responsive tabla">
+          <table class="table align-middle mb-0">
+            <caption class="visually-hidden">
+              Empleados asignados al restaurante seleccionado.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Empleado</th>
+                <th scope="col">Rol</th>
+                <th scope="col">Correo</th>
+                <th scope="col"><span class="visually-hidden">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of asignadosAlRestaurante(); track emp.idEmpleado) {
+                <tr [attr.data-asignado]="emp.idEmpleado">
+                  <td class="nombre">{{ nombreCompleto(emp) }}</td>
+                  <td>
+                    <span class="etiqueta-rol" [attr.data-rol]="emp.rol">
+                      {{ nombreRol[emp.rol] }}
+                    </span>
+                  </td>
+                  <td class="correo">{{ emp.correo }}</td>
+                  <td class="acciones">
+                    <button
+                      class="btn btn-sm btn-outline-danger"
+                      type="button"
+                      [disabled]="procesando() !== null"
+                      [attr.aria-label]="'Desasignar a ' + nombreCompleto(emp)"
+                      (click)="desasignar(emp)"
+                    >
+                      Desasignar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="bloque" aria-labelledby="disponibles-titulo">
+      <div class="bloque__cabecera">
+        <h2 id="disponibles-titulo">Otros empleados (asignar o trasladar)</h2>
+        <span class="conteo">{{ disponiblesParaAsignar().length }} disponibles</span>
+      </div>
+
+      <div class="filtros-disp">
+        <input
+          id="buscar-disponible"
+          class="form-control form-control-sm"
+          type="search"
+          placeholder="Buscar por nombre, correo, rol o restaurante actual"
+          [value]="busqueda()"
+          (input)="alCambiarBusqueda($any($event.target).value)"
+        />
+        <label class="form-check-label check-libres">
+          <input
+            id="solo-sin-asignar"
+            class="form-check-input me-2"
+            type="checkbox"
+            [checked]="soloSinAsignar()"
+            (change)="alCambiarSoloSinAsignar($any($event.target).checked)"
+          />
+          Solo sin asignar
+        </label>
+      </div>
+
+      @if (disponiblesParaAsignar().length === 0) {
+        <div class="alert alert-info mb-0" role="status">
+          No hay empleados disponibles con el filtro actual.
+        </div>
+      } @else {
+        <div class="table-responsive tabla">
+          <table class="table align-middle mb-0">
+            <caption class="visually-hidden">
+              Empleados disponibles para asignar o trasladar al restaurante seleccionado.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Empleado</th>
+                <th scope="col">Rol</th>
+                <th scope="col">Asignación actual</th>
+                <th scope="col"><span class="visually-hidden">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of disponiblesParaAsignar(); track emp.idEmpleado) {
+                <tr [attr.data-disponible]="emp.idEmpleado">
+                  <td>
+                    <span class="nombre">{{ nombreCompleto(emp) }}</span>
+                    <span class="correo-sub">{{ emp.correo }}</span>
+                  </td>
+                  <td>
+                    <span class="etiqueta-rol" [attr.data-rol]="emp.rol">
+                      {{ nombreRol[emp.rol] }}
+                    </span>
+                  </td>
+                  <td>
+                    <span [class.sin-asignar]="emp.idRestaurante === null">
+                      {{ nombreRestauranteActual(emp) }}
+                    </span>
+                  </td>
+                  <td class="acciones">
+                    <button
+                      class="btn btn-sm btn-primary"
+                      type="button"
+                      [disabled]="procesando() !== null"
+                      [attr.aria-label]="'Asignar a ' + nombreCompleto(emp)"
+                      (click)="asignar(emp)"
+                    >
+                      {{ emp.idRestaurante === null ? 'Asignar' : 'Trasladar aquí' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+}

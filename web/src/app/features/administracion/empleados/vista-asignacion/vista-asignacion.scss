@@ -1,0 +1,137 @@
+.encabezado {
+  margin-bottom: 1.5rem;
+
+  h1 {
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: var(--rt-tinta-suave);
+  }
+}
+
+.estado {
+  padding: 2rem 0;
+  color: var(--rt-tinta-suave);
+}
+
+.selector-restaurante {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--rt-papel);
+  border-left: 4px solid var(--rt-culantro);
+}
+
+.selector-restaurante__campo {
+  max-width: 34rem;
+}
+
+.bloque {
+  margin-bottom: 2rem;
+}
+
+.bloque__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+}
+
+.conteo {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--rt-tinta-suave);
+}
+
+.filtros-disp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 0.75rem;
+
+  input[type='search'] {
+    max-width: 24rem;
+  }
+}
+
+.check-libres {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.tabla {
+  background: var(--rt-papel);
+  border-top: 4px solid var(--rt-maduro);
+
+  table {
+    --bs-table-bg: transparent;
+  }
+
+  th {
+    font-size: 0.875rem;
+    color: var(--rt-tinta-suave);
+    white-space: nowrap;
+  }
+
+  th,
+  td {
+    padding: 0.8rem 1rem;
+  }
+}
+
+.nombre {
+  display: block;
+  font-weight: 700;
+}
+
+.correo {
+  color: var(--rt-tinta-suave);
+  white-space: nowrap;
+}
+
+.correo-sub {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--rt-tinta-suave);
+}
+
+.etiqueta-rol {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #e8eeea;
+  color: var(--rt-culantro);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &[data-rol='ADMIN'] {
+    background: rgba(30, 77, 59, 0.14);
+    color: var(--rt-culantro-oscuro);
+  }
+}
+
+.sin-asignar {
+  color: var(--rt-tinta-suave);
+  font-style: italic;
+}
+
+.acciones {
+  width: 10.5rem;
+  min-width: 10.5rem;
+  text-align: right;
+  white-space: nowrap;
+}

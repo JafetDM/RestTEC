@@ -88,6 +88,15 @@ export const routes: Routes = [
           ).then((m) => m.FormularioEmpleado),
       },
       {
+        path: 'administracion/asignacion',
+        title: 'Asignación de empleados | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import('./features/administracion/empleados/vista-asignacion/vista-asignacion').then(
+            (m) => m.VistaAsignacion,
+          ),
+      },
+      {
         path: 'restaurante',
         title: 'Restaurante | RestTEC',
         canActivate: [rolGuard('ADMIN')],

@@ -27,6 +27,12 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         ariaCurrentWhenActive="page"
         >Empleados</a
       >
+      <a
+        routerLink="/administracion/asignacion"
+        routerLinkActive="activo"
+        ariaCurrentWhenActive="page"
+        >Asignación</a
+      >
     </nav>
   `,
   styles: `
