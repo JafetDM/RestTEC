@@ -1,0 +1,290 @@
+<app-nav-administracion />
+
+<header class="encabezado">
+  <div>
+    <h1>Mesas</h1>
+    <p>Selecciona un restaurante para consultar, crear, actualizar o eliminar sus mesas.</p>
+  </div>
+</header>
+
+@if (cargando()) {
+  <div class="estado" role="status">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+    Cargando restaurantes…
+  </div>
+} @else if (errorCarga(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button class="btn btn-sm btn-outline-danger" type="button" (click)="cargarRestaurantes()">
+      Volver a cargar
+    </button>
+  </div>
+} @else {
+  <section class="selector-restaurante" aria-label="Seleccionar restaurante">
+    <div class="selector-restaurante__campo">
+      <label class="form-label" for="selector-restaurante">Restaurante</label>
+      <select
+        id="selector-restaurante"
+        class="form-select"
+        [value]="idRestauranteSeleccionado() ?? ''"
+        (change)="alSeleccionarRestaurante($any($event.target).value)"
+      >
+        <option value="" [selected]="idRestauranteSeleccionado() === null">
+          Elige un restaurante
+        </option>
+        @for (rest of restaurantes(); track rest.idRestaurante) {
+          <option
+            [value]="rest.idRestaurante"
+            [selected]="rest.idRestaurante === idRestauranteSeleccionado()"
+          >
+            {{ rest.nombre }} — {{ textoUbicacion(rest.ubicacion) }}
+          </option>
+        }
+      </select>
+    </div>
+
+    @if (restauranteSeleccionado(); as rest) {
+      <div class="selector-restaurante__resumen">
+        <span><strong>{{ mesas().length }}</strong> mesas registradas</span>
+        <span>
+          Capacidad asignada: <strong>{{ capacidadUsada() }} / {{ rest.capacidad }}</strong> pers.
+        </span>
+        <span>Disponible: <strong>{{ capacidadDisponible() }}</strong> pers.</span>
+        @if (cantidadOcupadas() > 0) {
+          <span class="resumen--ocupada">
+            {{ cantidadOcupadas() }}
+            {{ cantidadOcupadas() === 1 ? 'mesa ocupada' : 'mesas ocupadas' }}
+          </span>
+        }
+      </div>
+    }
+  </section>
+
+  @if (aviso(); as a) {
+    <div
+      class="alert py-2"
+      [class.alert-success]="a.tipo === 'exito'"
+      [class.alert-danger]="a.tipo === 'error'"
+      [attr.role]="a.tipo === 'error' ? 'alert' : 'status'"
+    >
+      {{ a.texto }}
+    </div>
+  }
+
+  @if (!restauranteSeleccionado()) {
+    <div class="alert alert-info mb-0" role="status">
+      Selecciona un restaurante arriba para ver y gestionar sus mesas.
+    </div>
+  } @else if (cargandoMesas()) {
+    <div class="estado" role="status">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Cargando mesas…
+    </div>
+  } @else {
+    <section class="crear-mesa" aria-labelledby="crear-mesa-titulo">
+      <h2 id="crear-mesa-titulo">Crear nueva mesa</h2>
+      <form class="crear-mesa__form" [formGroup]="formCrear" (ngSubmit)="crearMesa()" novalidate>
+        <div>
+          <label class="form-label" for="mesa-numero">Número de mesa</label>
+          <input
+            id="mesa-numero"
+            class="form-control"
+            type="number"
+            inputmode="numeric"
+            [min]="numMin"
+            [max]="numMax"
+            step="1"
+            formControlName="numero"
+            placeholder="Ej. 10"
+            [class.is-invalid]="errorCrear('numero')"
+            [attr.aria-invalid]="errorCrear('numero')"
+          />
+          @if (errorCrear('numero')) {
+            <div class="invalid-feedback">Usa un entero de {{ numMin }} a {{ numMax }}.</div>
+          }
+        </div>
+
+        <div>
+          <label class="form-label" for="mesa-capacidad">Capacidad (personas)</label>
+          <input
+            id="mesa-capacidad"
+            class="form-control"
+            type="number"
+            inputmode="numeric"
+            [min]="capMin"
+            [max]="capMax"
+            step="1"
+            formControlName="capacidad"
+            placeholder="Ej. 4"
+            [class.is-invalid]="errorCrear('capacidad')"
+            [attr.aria-invalid]="errorCrear('capacidad')"
+          />
+          @if (errorCrear('capacidad')) {
+            <div class="invalid-feedback">Usa un entero de {{ capMin }} a {{ capMax }}.</div>
+          }
+        </div>
+
+        <button
+          class="btn btn-primary crear-mesa__boton"
+          type="submit"
+          [disabled]="procesando() !== null"
+        >
+          @if (procesando() === 0) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Crear mesa
+        </button>
+      </form>
+    </section>
+
+    @if (mesas().length === 0) {
+      <div class="alert alert-info mb-0" role="status">
+        Este restaurante aún no tiene mesas registradas. Crea la primera arriba.
+      </div>
+    } @else {
+      <div class="table-responsive tabla">
+        <table class="table align-middle mb-0">
+          <caption class="visually-hidden">
+            Mesas del restaurante seleccionado con su número, capacidad y estado.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Mesa</th>
+              <th scope="col" class="text-end">Capacidad</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (mesa of mesas(); track mesa.numero) {
+              <tr [attr.data-mesa]="mesa.numero">
+                @if (editando() === mesa.numero) {
+                  <td colspan="2" [formGroup]="formEditar">
+                    <div class="edicion">
+                      <div class="input-group input-group-sm has-validation">
+                        <span class="input-group-text">Mesa #</span>
+                        <input
+                          id="editar-mesa-numero"
+                          class="form-control"
+                          type="number"
+                          inputmode="numeric"
+                          [min]="numMin"
+                          [max]="numMax"
+                          step="1"
+                          formControlName="numero"
+                          [class.is-invalid]="errorEdicion('numero')"
+                          [attr.aria-invalid]="errorEdicion('numero')"
+                        />
+                      </div>
+                      <div class="input-group input-group-sm has-validation">
+                        <span class="input-group-text">Capacidad</span>
+                        <input
+                          id="editar-mesa-capacidad"
+                          class="form-control"
+                          type="number"
+                          inputmode="numeric"
+                          [min]="capMin"
+                          [max]="capMax"
+                          step="1"
+                          formControlName="capacidad"
+                          [class.is-invalid]="errorEdicion('capacidad')"
+                          [attr.aria-invalid]="errorEdicion('capacidad')"
+                        />
+                      </div>
+                    </div>
+                    @if (errorEdicion('numero') || errorEdicion('capacidad')) {
+                      <p class="edicion__error" role="alert">
+                        Usa enteros válidos: número de {{ numMin }} a {{ numMax }} y capacidad de
+                        {{ capMin }} a {{ capMax }}.
+                      </p>
+                    }
+                  </td>
+                  <td>
+                    <span
+                      class="estado-mesa"
+                      [class.estado-mesa--ocupada]="mesa.ocupado"
+                    >
+                      {{ mesa.ocupado ? 'Ocupada' : 'Disponible' }}
+                    </span>
+                  </td>
+                  <td class="acciones">
+                    <button
+                      class="btn btn-sm btn-primary"
+                      type="button"
+                      [disabled]="procesando() === mesa.numero"
+                      (click)="guardarEdicion(mesa)"
+                    >
+                      Guardar
+                    </button>
+                    <button
+                      class="btn btn-sm btn-outline-secondary"
+                      type="button"
+                      [disabled]="procesando() === mesa.numero"
+                      (click)="cancelarEdicion()"
+                    >
+                      Cancelar
+                    </button>
+                  </td>
+                } @else {
+                  <td class="mesa-num">Mesa #{{ mesa.numero }}</td>
+                  <td class="numero">{{ mesa.capacidad }} personas</td>
+                  <td>
+                    <span
+                      class="estado-mesa"
+                      [class.estado-mesa--ocupada]="mesa.ocupado"
+                    >
+                      {{ mesa.ocupado ? 'Ocupada' : 'Disponible' }}
+                    </span>
+                  </td>
+                  <td class="acciones">
+                    @if (confirmando() === mesa.numero) {
+                      <span class="confirmar">¿Eliminar?</span>
+                      <button
+                        class="btn btn-sm btn-danger"
+                        type="button"
+                        [disabled]="procesando() === mesa.numero"
+                        (click)="eliminarMesa(mesa)"
+                      >
+                        Eliminar
+                      </button>
+                      <button
+                        class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        [disabled]="procesando() === mesa.numero"
+                        (click)="cancelarEliminacion()"
+                      >
+                        Cancelar
+                      </button>
+                    } @else {
+                      <button
+                        class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        [disabled]="procesando() !== null"
+                        [attr.aria-label]="'Editar mesa ' + mesa.numero"
+                        (click)="empezarEdicion(mesa)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        class="btn btn-sm btn-outline-danger"
+                        type="button"
+                        [disabled]="mesa.ocupado || procesando() !== null"
+                        [attr.title]="
+                          mesa.ocupado ? 'No se puede eliminar una mesa con pedido activo' : null
+                        "
+                        [attr.aria-label]="'Eliminar mesa ' + mesa.numero"
+                        (click)="pedirConfirmacion(mesa)"
+                      >
+                        Eliminar
+                      </button>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}

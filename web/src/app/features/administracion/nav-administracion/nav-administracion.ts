@@ -18,6 +18,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         [routerLinkActiveOptions]="{ exact: true }"
         >Restaurantes</a
       >
+      <a routerLink="/administracion/mesas" routerLinkActive="activo" ariaCurrentWhenActive="page"
+        >Mesas</a
+      >
     </nav>
   `,
   styles: `

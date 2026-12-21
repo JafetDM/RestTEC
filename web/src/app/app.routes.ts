@@ -42,6 +42,24 @@ export const routes: Routes = [
           ).then((m) => m.FormularioRestaurante),
       },
       {
+        path: 'administracion/mesas',
+        title: 'Mesas | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import('./features/administracion/mesas/vista-mesas/vista-mesas').then(
+            (m) => m.VistaMesas,
+          ),
+      },
+      {
+        path: 'administracion/restaurantes/:idRestaurante/mesas',
+        title: 'Mesas | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import('./features/administracion/mesas/vista-mesas/vista-mesas').then(
+            (m) => m.VistaMesas,
+          ),
+      },
+      {
         path: 'restaurante',
         title: 'Restaurante | RestTEC',
         canActivate: [rolGuard('ADMIN')],
