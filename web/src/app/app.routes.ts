@@ -59,6 +59,43 @@ export const routes: Routes = [
             (m) => m.VistaMesas,
           ),
       },
+      // Administración: gestión de empleados y asignación (US05).
+      {
+        path: 'administracion/empleados',
+        title: 'Empleados | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import('./features/administracion/empleados/lista-empleados/lista-empleados').then(
+            (m) => m.ListaEmpleados,
+          ),
+      },
+      {
+        path: 'administracion/empleados/nuevo',
+        title: 'Nuevo empleado | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import(
+            './features/administracion/empleados/formulario-empleado/formulario-empleado'
+          ).then((m) => m.FormularioEmpleado),
+      },
+      {
+        path: 'administracion/empleados/:idEmpleado/editar',
+        title: 'Editar empleado | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import(
+            './features/administracion/empleados/formulario-empleado/formulario-empleado'
+          ).then((m) => m.FormularioEmpleado),
+      },
+      {
+        path: 'administracion/asignacion',
+        title: 'Asignación de empleados | RestTEC',
+        canActivate: [rolGuard('DUENO')],
+        loadComponent: () =>
+          import('./features/administracion/empleados/vista-asignacion/vista-asignacion').then(
+            (m) => m.VistaAsignacion,
+          ),
+      },
       {
         path: 'restaurante',
         title: 'Restaurante | RestTEC',

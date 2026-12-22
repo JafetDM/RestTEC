@@ -1,0 +1,164 @@
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  margin-bottom: 1.5rem;
+
+  h1 {
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: var(--rt-tinta-suave);
+  }
+}
+
+.encabezado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.encabezado__resumen {
+  font-weight: 600;
+  color: var(--rt-culantro);
+}
+
+.estado {
+  padding: 2rem 0;
+  color: var(--rt-tinta-suave);
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: minmax(14rem, 2fr) minmax(11rem, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+  background: var(--rt-papel);
+  border-left: 4px solid var(--rt-culantro);
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tabla {
+  background: var(--rt-papel);
+  border-top: 4px solid var(--rt-maduro);
+
+  table {
+    --bs-table-bg: transparent;
+  }
+
+  th {
+    font-size: 0.875rem;
+    color: var(--rt-tinta-suave);
+    white-space: nowrap;
+  }
+
+  th,
+  td {
+    padding: 0.85rem 1rem;
+  }
+}
+
+.empleado {
+  min-width: 14rem;
+}
+
+.empleado__nombre {
+  display: block;
+  font-weight: 700;
+}
+
+.empleado__correo {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--rt-tinta-suave);
+}
+
+.telefonos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 0.05rem 0.5rem;
+    border: 1px solid #c9d3ce;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: var(--rt-tinta-suave);
+    white-space: nowrap;
+  }
+}
+
+.etiqueta-rol {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #e8eeea;
+  color: var(--rt-culantro);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &[data-rol='DUENO'] {
+    background: var(--rt-maduro);
+    color: var(--rt-tinta);
+  }
+
+  &[data-rol='ADMIN'] {
+    background: rgba(30, 77, 59, 0.14);
+    color: var(--rt-culantro-oscuro);
+  }
+}
+
+.residencia {
+  min-width: 12rem;
+}
+
+.subdato {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--rt-tinta-suave);
+}
+
+.monto {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.restaurante-celda {
+  min-width: 10rem;
+}
+
+.sin-asignar {
+  color: var(--rt-tinta-suave);
+  font-style: italic;
+}
+
+.acciones {
+  width: 13.5rem;
+  min-width: 13.5rem;
+  text-align: right;
+  white-space: nowrap;
+
+  > * + * {
+    margin-left: 0.5rem;
+  }
+}
+
+.confirmar {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
