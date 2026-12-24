@@ -101,10 +101,21 @@ else
     app.UseHttpsRedirection();
 }
 
+// Web Angular compilada (carpeta wwwroot, la llena scripts/publicar.mjs). Así web y API se publican
+// juntas en un solo sitio de IIS: la web en "/" y la API en "/api" (D-14, D-68).
+// En desarrollo no hay wwwroot y la web la sirve `ng serve`; estas líneas no hacen nada.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+// Una ruta /api desconocida responde 404 (no la página de la web).
+app.MapFallback("/api/{**resto}", () => Results.NotFound());
+// Cualquier otra ruta sin archivo (p. ej. /restaurante/menu al recargar) carga la web, que tiene su propio router.
+app.MapFallbackToFile("index.html");
 
 app.Run();
 

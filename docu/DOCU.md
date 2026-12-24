@@ -76,6 +76,8 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-65 | 2026-12-22 | Modelo relacional **v2** (`docu/Modelo relacional RestTEC v2.drawio`) generado desde el conceptual v4 con el mapeo ER de Elmasri y Navathe: 25 tablas (23 en SQL Server, FEEDBACK y RECIBE en MongoDB) y 32 llaves foráneas. Detalle en la sección 9. | Debe ser equivalente al modelo conceptual; es la base de los scripts de SQL Server y PostgreSQL. |
 | D-66 | 2026-12-23 | Cobertura del enunciado en el modelo v4 / relacional v2: precio y costo congelados en INCLUYE, periodo de ocupación del pedido (Modalidad, Inicio_ocupacion; fin = inicio + 2 h), EVALÚA 1:N, ESCRIBE (cliente autor del feedback), `PEDIDO.Observaciones`, regla de carga del chef y restricciones de integridad. Detalle en la sección 9. | Revisión de `docu/Proyecto2026.pdf` contra el modelo y contra lo ya implementado en la app móvil. |
 | D-67 | 2026-12-23 | Nombres unificados en los diagramas: UBICACIÓN–DISTRITO se llama **ESTÁ_EN** (TIENE queda solo para RESTAURANTE–MESA); EMPLEADO usa `Nombre_completo` como CLIENTE; FACTURA y FEEDBACK usan `Fecha_hora` (un solo valor) como PEDIDO; UBICACIÓN y CANTÓN con tilde en el conceptual (el relacional sigue sin tildes); `RESTAURANTE.Capacidad` es almacenada, con Σ capacidad de mesas ≤ capacidad del restaurante. | Nombres únicos y consistentes para el mapeo y la defensa; `Fecha_hora` coincide con el código (`fechaHora` en la web y el móvil); la regla de capacidad ya la valida la vista de restaurantes (US04). |
+| D-68 | 2026-12-23 | Despliegue en **IIS** con un solo sitio: la API sirve la web Angular compilada (`wwwroot`) en `/` y responde en `/api`; una ruta `/api` desconocida da 404 y cualquier otra ruta carga `index.html` (router de Angular). La carpeta se genera con `node scripts/publicar.mjs`, que crea `appsettings.Production.json` con una clave JWT aleatoria y los usuarios de prueba (solo hashes), fuera del repositorio. Guía: `docu/DESPLIEGUE-IIS.md`. | El enunciado exige IIS en el Sprint 2 y el profesor solo debe abrir un link en la red local. Un solo sitio evita CORS y configurar URLs (D-14). El script es Node para funcionar igual en Mac y Windows. |
+| D-69 | 2026-12-23 | **Ejecutable de doble clic** para la defensa: `node scripts/publicar.mjs --ejecutable [win-x64 osx-arm64 …]` genera `publish/RestTEC-<plataforma>/` con la API autocontenida (sin instalar .NET), la web en `wwwroot` y un iniciador (`Iniciar RestTEC.bat` / `.command`) que arranca en el puerto 8080, abre el navegador y muestra el link de la red local. | El profesor solo debe abrir un link en la misma red Wi-Fi; el equipo levanta todo con un doble clic, sin VS Code ni terminales. Reutiliza la publicación de IIS (D-68). |
 
 ## 2. Entorno de desarrollo
 
@@ -92,7 +94,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | Componente | Carpeta | Estado |
 |---|---|---|
 | Web (Angular) | `web/` | US03 (AB#61) completa. US04 (AB#66) completa: lista de restaurantes, formulario crear/editar con ubicaciones en cascada y vista de mesas por restaurante. US05 (AB#71) completa: lista de empleados, formulario crear/editar y vista de asignación a restaurantes. US06 (AB#76) completa: lista de platos, formulario y menú, con datos de prueba. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US08 (AB#86) completa: pedidos de la cocina agrupados por chef, tomar pedido, control de tiempos por plato y datos de prueba. US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 329 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
-| API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
+| API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 31 pruebas en `api/RestTEC.Api.Tests`. También sirve la web compilada para publicar ambas en un solo sitio de IIS (D-68). Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
 | MongoDB (feedback) | — | No iniciado |
@@ -310,6 +312,12 @@ npx ng test --watch=false
 `npm start` recompila al guardar cualquier archivo de `src/`. Si cambia `angular.json` (como en D-34 y D-35), hay que detenerlo (Ctrl+C) y volver a ejecutarlo.
 
 Vistas del administrador de restaurante (entrar con `admin@resttec.test`): `/restaurante` (pedidos activos), `/restaurante/platos`, `/restaurante/platos/nuevo`, `/restaurante/menu` y `/restaurante/reportes`. Las secciones principales tienen arriba la navegación compartida (Pedidos activos, Platos, Menú y Reportes). Desde la lista de pedidos, el botón Facturar lleva a `/restaurante/pedidos/:idPedido/facturar`, y cada factura se ve en `/restaurante/facturas/:idFactura`.
+
+**Mostrarlo en la red local sin IIS** (p. ej. Sprint 1): con la API corriendo, levantar la web con `npx ng serve --host 0.0.0.0` y compartir el link *Network* que imprime (`http://<IP>:4200/`). La API no se abre a la red: el servidor de la web le reenvía `/api`.
+
+**Ejecutable de doble clic para la defensa** (D-69): `node scripts/publicar.mjs --ejecutable` y luego doble clic en `publish/RestTEC-<plataforma>/Iniciar RestTEC.bat` (Windows) o `.command` (Mac). Detalle en `docu/DESPLIEGUE-IIS.md`.
+
+**Publicar en IIS** (D-68): `node scripts/publicar.mjs` genera `publish/RestTEC/`; seguir `docu/DESPLIEGUE-IIS.md`.
 
 Pruebas de la API:
 

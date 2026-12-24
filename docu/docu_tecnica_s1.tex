@@ -1,0 +1,481 @@
+\documentclass[12pt,a4paper]{article}
+
+% Paquetes
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{spanish.ldf}{\usepackage[spanish]{babel}}{\renewcommand{\figurename}{Figura}\renewcommand{\refname}{Referencias bibliográficas}}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue,
+  pdftitle={Documentación Técnica del Proyecto - RestTEC},
+  pdfauthor={Emanuel Chavarría Hernández, Jafet José Díaz Morales, Saddy Andrés Guzmán Rojas, Mathías Fernando Calvo Fernández},
+  pdfsubject={CE 3101 - Bases de Datos}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{CE 3101 -- Bases de Datos \quad | \quad Proyecto RestTEC}
+\rhead{Página \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{16pt}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\begin{document}
+
+% =====================================================
+% Portada / Encabezado
+% =====================================================
+\begin{center}
+{\Large\textbf{Documentación Técnica del Proyecto -- RestTEC}}\\[0.2cm]
+{\large Sistema de Gestión de Restaurantes}
+\end{center}
+\vspace{0.5cm}
+
+\begin{tabular}{@{}l p{11cm}@{}}
+\textbf{Estudiantes} &
+  Emanuel Chavarría Hernández -- Carné 2022205841\\
+  & Jafet José Díaz Morales -- Carné 2023053249\\
+  & Saddy Andrés Guzmán Rojas -- Carné 2023088184\\
+  & Mathías Fernando Calvo Fernández -- Carné 2025067626\\[0.3cm]
+\textbf{Curso} & Bases de Datos (CE 3101)\\[0.3cm]
+\textbf{Periodo} & Verano 2026--2027\\[0.3cm]
+\textbf{Profesor} & Marco Rivera Meneses\\[0.3cm]
+\textbf{Escuela} & Escuela de Ingeniería en Computadores\\[0.3cm]
+\textbf{Institución} & Instituto Tecnológico de Costa Rica\\[0.3cm]
+\textbf{Entregas} & Sprint 1: 4 ene 2027 \quad|\quad Sprint 2: 16 ene 2027 \quad|\quad Sprint 3: 30 ene 2027\\[0.3cm]
+\textbf{Repositorios} &
+  GitHub: \url{https://github.com/JafetDM/RestTEC}\\
+  & Azure DevOps: \url{https://dev.azure.com/LasCabras-CE3101/RestTEC}
+\end{tabular}
+\vspace{0.4cm}
+
+\tableofcontents
+\newpage
+
+% =====================================================
+\section*{Introducción}
+\addcontentsline{toc}{section}{Introducción}
+% =====================================================
+% TODO: Redactar introducción general de RestTEC (objetivo del sistema,
+% vistas web, app móvil offline con SQLite, API C#/.NET, SQL Server,
+% PostgreSQL y MongoDB) y evolución por sprints.
+\textit{[Espacio previsto para la introducción general del proyecto RestTEC.]}
+
+% =====================================================
+\section{Descripción de los métodos implementados}
+% =====================================================
+% TODO: Documentar por capa los controladores, servicios, repositorios
+% y componentes implementados a lo largo de los sprints.
+\subsection{Aplicación Web (Angular)}
+\textit{[Espacio previsto: AuthService, PlatosApi, MenuApi, PedidosApi, ReportesApi, GeneradorPdfService, vistas de Administración, Administrador de Restaurante y Chef, guards e interceptores.]}
+
+\subsection{API REST (C\# / .NET)}
+\textit{[Espacio previsto: controladores, servicios, repositorios SQL Server / PostgreSQL / MongoDB, seguridad PBKDF2 y JWT.]}
+
+\subsection{Aplicación Móvil (React Native + SQLite)}
+\textit{[Espacio previsto: pantallas del cliente, capa de acceso a SQLite local y sincronización con el API.]}
+
+% =====================================================
+\section{Descripción de las estructuras de datos desarrolladas}
+% =====================================================
+\subsection{Modelo conceptual y modelo relacional}
+\begin{sloppypar}
+El modelo conceptual vigente es la versión 4 (archivo \texttt{Modelo conceptual RestTEC v4.drawio}), elaborado con la notación entidad-relación de Elmasri y Navathe~\cite{elmasri2016}. El modelo relacional versión 2 (archivo \texttt{Modelo relacional RestTEC v2.drawio}) se obtuvo del conceptual con el algoritmo de mapeo ER a relacional~\cite{elmasri2016}: las relaciones 1:1 y 1:N se representan con llaves foráneas; las relaciones M:N y los atributos multivaluados, con tablas propias; y la entidad débil MESA usa la llave compuesta (\texttt{Id\_restaurante}, \texttt{Numero}). Los atributos derivados no se almacenan y aparecen en el diagrama como cajas punteadas. La excepción es \texttt{INCLUYE.Tiempo\_estimado}, que se guarda porque depende de la carga del chef en el momento de crear el pedido. FEEDBACK y RECIBE se almacenan en MongoDB, y la flecha punteada indica una referencia lógica hacia SQL Server. El resultado tiene 25 tablas y 33 llaves foráneas.
+\end{sloppypar}
+
+\IfFileExists{figuras/modelo-conceptual-v4.pdf}{%
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuras/modelo-conceptual-v4.pdf}
+  \caption{Modelo conceptual de RestTEC (versión 4).}
+  \label{fig:conceptual}
+\end{figure}}{\textit{[Figura pendiente: exportar \texttt{Modelo conceptual RestTEC v4.drawio} a \path{docu/figuras/modelo-conceptual-v4.pdf}.]}}
+
+\IfFileExists{figuras/modelo-relacional-v2.pdf}{%
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{figuras/modelo-relacional-v2.pdf}
+  \caption{Modelo relacional de RestTEC (versión 2), obtenido con el mapeo ER a relacional.}
+  \label{fig:relacional}
+\end{figure}}{\textit{[Figura pendiente: exportar \texttt{Modelo relacional RestTEC v2.drawio} a \path{docu/figuras/modelo-relacional-v2.pdf}.]}}
+
+\textit{[Espacio previsto para el diccionario de datos y el esquema de documentos en MongoDB.]}
+
+\subsection{Modelos y DTOs de la aplicación}
+\textit{[Espacio previsto para describir las interfaces TypeScript y clases/records de C\#.]}
+
+% =====================================================
+\section{Descripción detallada de los algoritmos desarrollados}
+% =====================================================
+\subsection{Ordenamiento Top 10 y generación de PDF con carga diferida (US12)}
+Para los cuatro reportes gerenciales (platos más vendidos, platos con más ganancias, platos con mejor \textit{feedback} y clientes con más órdenes) se implementaron funciones puras de ordenamiento con criterios de desempate determinísticos y recorte al Top 10 (\texttt{reportes.utils.ts}). La generación del archivo PDF se ejecuta en el navegador mediante \texttt{jspdf} y \texttt{jspdf-autotable}~\cite{jspdf,jspdfautotable} importados dinámicamente (\texttt{await import(...)}) en \texttt{GeneradorPdfService}, manteniendo el paquete inicial de Angular dentro del presupuesto establecido y permitiendo descargar reportes individuales o un documento consolidado de cuatro páginas.
+
+\subsection{Otros algoritmos del proyecto}
+\textit{[Espacio previsto: hash PBKDF2, facturación parcial y consecutivo por restaurante, cálculo de tiempo estimado de preparación y hora estimada de finalización, sincronización offline de la app móvil.]}
+
+% =====================================================
+\section{Problemas conocidos}
+% =====================================================
+% TODO: Listar cualquier limitación o problema pendiente que no se haya
+% resuelto en el proyecto.
+\textit{[Espacio previsto para problemas conocidos.]}
+
+% =====================================================
+\section{Problemas encontrados}
+% =====================================================
+% TODO: Para cada problema incluir: descripción detallada, intentos sin éxito,
+% solución encontrada con descripción detallada, recomendaciones, conclusiones
+% y bibliografía específica consultada.
+\textit{[Espacio previsto para problemas encontrados (incluyendo los documentados en DOCU.md).]}
+
+% =====================================================
+\section{Evidencia de trabajo en equipo}
+% =====================================================
+
+\subsection{Plan de trabajo}
+
+El desarrollo de RestTEC se organiza en tres sprints alineados con las entregas del curso: Sprint 1 (4 de enero de 2027), Sprint 2 (16 de enero de 2027) y Sprint 3 (30 de enero de 2027), gestionados mediante el tablero de Azure DevOps.
+
+\subsubsection*{Sprint 1 (entrega: 4 de enero de 2027)}
+
+\begin{longtable}{@{}p{1.2cm} p{5.5cm} p{3.1cm} p{2.1cm} p{2.3cm}@{}}
+\caption{Plan de trabajo detallado del Sprint 1 (User Stories y tareas de Azure DevOps).}
+\label{tab:plan-sprint1} \\
+\toprule
+\textbf{ID} & \textbf{User Story y tareas asociadas} & \textbf{Responsable} & \textbf{Entrega} & \textbf{Estado} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{User Story y tareas asociadas} & \textbf{Responsable} & \textbf{Entrega} & \textbf{Estado} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+US01 &
+  \textbf{Modelo conceptual de la base de datos}\newline
+  {\footnotesize $\bullet$ Identificar entidades y atributos \newline
+  $\bullet$ Definir relaciones y cardinalidades \newline
+  $\bullet$ Dibujar el diagrama entidad relación \newline
+  $\bullet$ Revisar el modelo con el equipo} &
+  Jafet José Díaz Morales & 04/01/2027 & Completada \\
+\midrule
+
+US02 &
+  \textbf{Modelo relacional de la base de datos}\newline
+  {\footnotesize $\bullet$ Mapear entidades a tablas \newline
+  $\bullet$ Definir llaves foráneas y tablas intermedias \newline
+  $\bullet$ Normalizar el modelo \newline
+  $\bullet$ Elaborar el diccionario de datos} &
+  Jafet José Díaz Morales & 04/01/2027 & Completada \\
+\midrule
+
+US03 &
+  \textbf{Inicio de sesión web por rol}\newline
+  {\footnotesize $\bullet$ Crear el proyecto web base \newline
+  $\bullet$ Diseñar la pantalla de inicio de sesión \newline
+  $\bullet$ Crear la navegación por rol \newline
+  $\bullet$ Probar el flujo de inicio de sesión} &
+  Jafet José Díaz Morales & 04/01/2027 & Completada \\
+\midrule
+
+US04 &
+  \textbf{Vistas de gestión de restaurantes y mesas}\newline
+  {\footnotesize $\bullet$ Maquetar la lista de restaurantes \newline
+  $\bullet$ Crear el formulario de restaurante \newline
+  $\bullet$ Crear la vista de mesas por restaurante \newline
+  $\bullet$ Cargar datos de prueba en las vistas} &
+  Emanuel Chavarría Hernández & 04/01/2027 & Completada \\
+\midrule
+
+US05 &
+  \textbf{Vistas de gestión de empleados y asignación a restaurantes}\newline
+  {\footnotesize $\bullet$ Maquetar la lista de empleados \newline
+  $\bullet$ Crear el formulario de empleado \newline
+  $\bullet$ Crear la vista de asignación \newline
+  $\bullet$ Cargar datos de prueba en las vistas} &
+  Emanuel Chavarría Hernández & 04/01/2027 & Completada \\
+\midrule
+
+US06 &
+  \textbf{Vistas de gestión de platos y menú}\newline
+  {\footnotesize $\bullet$ Maquetar la lista de platos \newline
+  $\bullet$ Crear el formulario de plato \newline
+  $\bullet$ Crear la vista del menú \newline
+  $\bullet$ Cargar datos de prueba en las vistas} &
+  Jafet José Díaz Morales & 04/01/2027 & Completada \\
+\midrule
+
+US07 &
+  \textbf{Vistas de pedidos activos y facturación}\newline
+  {\footnotesize $\bullet$ Maquetar la lista de pedidos activos \newline
+  $\bullet$ Crear la selección de platos a facturar \newline
+  $\bullet$ Maquetar la factura \newline
+  $\bullet$ Cargar datos de prueba en las vistas} &
+  Mathías Fernando Calvo Fernández & 04/01/2027 & Completada \\
+\midrule
+
+US08 &
+  \textbf{Vistas del chef}\newline
+  {\footnotesize $\bullet$ Maquetar la vista de pedidos agrupados \newline
+  $\bullet$ Crear la opción de tomar pedido \newline
+  $\bullet$ Maquetar el control de tiempos por plato \newline
+  $\bullet$ Cargar datos de prueba en las vistas} &
+  Mathías Fernando Calvo Fernández & 04/01/2027 & Completada \\
+\midrule
+
+US09 &
+  \textbf{Vistas de registro e inicio de sesión en la app móvil}\newline
+  {\footnotesize $\bullet$ Crear el proyecto de la app móvil \newline
+  $\bullet$ Maquetar la pantalla de registro \newline
+  $\bullet$ Maquetar la pantalla de inicio de sesión \newline
+  $\bullet$ Maquetar la edición del perfil} &
+  Saddy Andrés Guzmán Rojas & 04/01/2027 & Completada \\
+\midrule
+
+US10 &
+  \textbf{Vistas de pedido y carrito en la app móvil}\newline
+  {\footnotesize $\bullet$ Maquetar la lista de restaurantes y mesas \newline
+  $\bullet$ Maquetar el menú del restaurante \newline
+  $\bullet$ Maquetar el carrito de compras \newline
+  $\bullet$ Maquetar la confirmación del pedido} &
+  Saddy Andrés Guzmán Rojas & 04/01/2027 & Completada \\
+\midrule
+
+US11 &
+  \textbf{Vistas de estado del pedido y feedback en la app móvil}\newline
+  {\footnotesize $\bullet$ Maquetar la lista de pedidos activos \newline
+  $\bullet$ Maquetar el avance por plato \newline
+  $\bullet$ Maquetar la pantalla de feedback \newline
+  $\bullet$ Conectar la navegación entre pantallas} &
+  Saddy Andrés Guzmán Rojas & 04/01/2027 & Completada \\
+\midrule
+
+US12 &
+  \textbf{Reportes Top 10 en PDF con datos de prueba}\newline
+  {\footnotesize $\bullet$ Escoger la herramienta de generación de PDFs \newline
+  $\bullet$ Crear la vista de reportes \newline
+  $\bullet$ Generar los 4 reportes con datos de prueba \newline
+  $\bullet$ Revisar el formato de los PDFs} &
+  Emanuel Chavarría Hernández & 04/01/2027 & Completada \\
+\midrule
+
+US13 &
+  \textbf{Plan de trabajo, minutas y bitácoras del Sprint 1}\newline
+  {\footnotesize $\bullet$ Elaborar el plan de trabajo \newline
+  $\bullet$ Registrar las minutas de reuniones \newline
+  $\bullet$ Mantener las bitácoras individuales \newline
+  $\bullet$ Armar el documento del Sprint 1} &
+  Emanuel Chavarría Hernández & 04/01/2027 & En progreso \\
+\end{longtable}
+
+\subsubsection*{Sprint 2 (entrega: 16 de enero de 2027)}
+\textit{[Espacio previsto para el plan de trabajo del Sprint 2: API C\#/.NET, SQL Server, MongoDB, integración web/PDFs desde BD, app móvil con SQLite + sincronización y despliegue local en IIS.]}
+
+\subsubsection*{Sprint 3 (entrega: 30 de enero de 2027)}
+\textit{[Espacio previsto para el plan de trabajo del Sprint 3: migración a PostgreSQL y despliegue en la nube con Azure.]}
+
+% -----------------------------------------------------
+\subsection{Minutas de sesiones de trabajo}
+
+\subsubsection*{Minuta 1 -- Sesión de planificación y diseño conceptual (Sprint 1)}
+\begin{tabular}{@{}l p{11.5cm}@{}}
+\textbf{Fecha y hora} & 18 de diciembre de 2026 -- \textit{9~am} a \textit{11:30~am} (duración: 2,5 horas)\\
+\textbf{Modalidad} & Virtual (Discord)\\
+\textbf{Asistentes} & Emanuel Chavarría Hernández, Jafet José Díaz Morales, Saddy Andrés Guzmán Rojas y Mathías Fernando Calvo Fernández
+\end{tabular}
+
+\textbf{Temas tratados:}
+\begin{itemize}[noitemsep]
+  \item Revisión completa del enunciado del proyecto RestTEC y alcance de los tres sprints.
+  \item Elaboración conjunta del diagrama del modelo conceptual (entidades, relaciones, cardinalidades y atributos derivados).
+  \item Configuración del tablero en Azure DevOps (\texttt{LasCabras-CE3101/RestTEC}) y definición de las User Stories (US01--US13) y tareas del Sprint 1.
+  \item Definición de reglas del repositorio GitHub (\texttt{JafetDM/RestTEC}): ramas \texttt{main}, \texttt{develop} y \texttt{feature/*}, y revisión por Pull Requests.
+  \item Distribución equitativa de responsabilidades y User Stories entre los cuatro integrantes.
+\end{itemize}
+
+\textbf{Acuerdos y asignaciones:}
+\begin{itemize}[noitemsep]
+  \item Se adopta la versión v3 del modelo conceptual (\texttt{docu/Modelo conceptual RestTEC v3.drawio}) como base oficial.
+  \item Se define el stack tecnológico: Angular + TypeScript + Bootstrap en web, React Native + TypeScript + SQLite en móvil, API en C\#/.NET 10, SQL Server (Sprint 2), PostgreSQL (Sprint 3) y MongoDB para \textit{feedback}.
+  \item Distribución del Sprint 1:
+    \begin{itemize}[noitemsep]
+      \item \textbf{Jafet José Díaz Morales:} US01, US02, US03 y US06.
+      \item \textbf{Emanuel Chavarría Hernández:} US04, US05, US12 y US13.
+      \item \textbf{Mathías Fernando Calvo Fernández:} US07 y US08.
+      \item \textbf{Saddy Andrés Guzmán Rojas:} US09, US10 y US11.
+    \end{itemize}
+  \item Cada integrante mantendrá actualizada su bitácora individual y registrará decisiones técnicas en \texttt{docu/DOCU.md}.
+\end{itemize}
+
+\textbf{Pendientes para la próxima sesión:}
+\begin{itemize}[noitemsep]
+  \item Revisar avance del modelo relacional (US02), vistas web restantes (US04, US05, US08), arranque de la app móvil (US09--US11) 
+\end{itemize}
+
+\subsubsection*{Minuta 2 -- Revisión del modelo conceptual con el profesor (Sprint 1)}
+\begin{tabular}{@{}l p{11.5cm}@{}}
+\textbf{Fecha y hora} & Viernes 18 de diciembre de 2026 -- \textit{3:00~pm} a \textit{3:40~pm} (duración aproximada: 40 minutos)\\
+\textbf{Modalidad} & \textit{[Presencial / virtual]}\\
+\textbf{Asistentes} & Prof. Marco Rivera Meneses y Jafet José Díaz Morales (en representación del grupo)
+\end{tabular}
+
+\textbf{Temas tratados:}
+\begin{itemize}[noitemsep]
+  \item Presentación del modelo conceptual elaborado en la Minuta 1 (entidades, relaciones, cardinalidades y atributos derivados).
+  \item Revisión de cómo se representa la dirección de clientes, empleados y restaurantes.
+\end{itemize}
+
+\textbf{Acuerdos:}
+\begin{itemize}[noitemsep]
+  \item El profesor dio el visto bueno al diseño del modelo conceptual, con algunos cambios menores.
+  \item La dirección o ubicación pasa a ser una \textbf{entidad} en lugar de un atributo compuesto. Así, provincia, cantón y distrito se seleccionan desde catálogos, como pide el enunciado.
+\end{itemize}
+
+\textbf{Pendientes:}
+\begin{itemize}[noitemsep]
+  \item Aplicar los cambios en el diagrama y comunicarlos al equipo (registrado en \path{docu/DOCU.md}).
+\end{itemize}
+
+% TODO: Copiar el bloque de Minuta anterior por cada nueva reunión del proyecto.
+
+% -----------------------------------------------------
+\subsection{Bitácoras individuales}
+
+\subsubsection*{Bitácora -- Emanuel Chavarría Hernández}
+\begin{longtable}{@{}p{2.3cm} p{1.8cm} p{10.8cm}@{}}
+\toprule
+\textbf{Fecha} & \textbf{Duración} & \textbf{Actividades realizadas} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Fecha} & \textbf{Duración} & \textbf{Actividades realizadas} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+18/12/2026 & 3 h &
+  Participación en reunión grupal de arranque (Minuta 1). Revisión del enunciado de RestTEC, diseño conjunto del modelo conceptual v3 (US01), configuración inicial de Azure DevOps (creación de US01--US13 y sus tareas), definición del flujo de ramas en GitHub y distribución de responsabilidades. \\
+\midrule
+19/12/2026 & \textit{[X h]} &
+  Configuración del entorno local: instalación de Node.js/npm, habilitación de política de ejecución en PowerShell (\texttt{RemoteSigned}), instalación de dependencias de \texttt{web/}, creación local de \texttt{appsettings.Development.json} y generación de hashes PBKDF2 para los usuarios de prueba en \texttt{RestTEC.Api}. Validación del inicio de sesión y vistas existentes. \\
+\midrule
+19/12/2026 & \textit{[X h]} &
+  Implementación incremental de \textbf{US12} en la rama \texttt{feature/us12-pdf-reporte-pruebas}: (1) modelos, utilidades Top 10, datos de prueba coherentes con \texttt{MENU\_PRUEBA} y puerto \texttt{ReportesApi}; (2) vista lazy \texttt{/restaurante/reportes} (rol \texttt{ADMIN}) y pestaña Reportes en \texttt{nav-restaurante}; (3) instalación de \texttt{jspdf} y \texttt{jspdf-autotable} e implementación de \texttt{GeneradorPdfService} con carga diferida para reportes individuales y consolidado; (4) pruebas unitarias (28 nuevas, 228/228 en verde), ajuste de \texttt{angular.json} (0 avisos, paquete inicial 355{,}29 kB), actualización de \texttt{docu/DOCU.md} (D-45 a D-47) y creación del Pull Request hacia \texttt{develop}. \\
+\midrule
+19/12/2026 & \textit{[X h]} &
+  Inicio de \textbf{US13}: estructuración de la plantilla LaTeX de la documentación técnica del proyecto, transcripción del plan de trabajo del Sprint 1 desde Azure DevOps, redacción de la Minuta 1 y actualización de la bitácora individual. \\
+\end{longtable}
+
+\subsubsection*{Bitácora -- Jafet José Díaz Morales}
+\begin{longtable}{@{}p{2.3cm} p{1.8cm} p{10.8cm}@{}}
+\toprule
+\textbf{Fecha} & \textbf{Duración} & \textbf{Actividades realizadas} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Fecha} & \textbf{Duración} & \textbf{Actividades realizadas} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+17/12/2026 & \textit{[X h]} &
+  Creación e inicialización del repositorio del proyecto en GitHub (\texttt{JafetDM/RestTEC}), configuración inicial de \texttt{README.md} y \texttt{.gitignore}. \\
+\midrule
+18/12/2026 & 3 h &
+  Reunión grupal de diseño conceptual (\textbf{US01}), configuración de Azure DevOps y distribución de User Stories (Minuta 1). Actualización y documentación de los cambios del modelo conceptual v3. \\
+\midrule
+18/12/2026 & 0,7 h &
+  Reunión con el profesor para revisar el modelo conceptual (Minuta 2). Se obtuvo el visto bueno del diseño, con cambios menores; entre ellos, convertir la dirección o ubicación en una entidad en lugar de un atributo compuesto. \\
+\midrule
+18/12/2026 & \textit{[X h]} &
+  Implementación completa de \textbf{US03}: creación del proyecto base web (Angular + TypeScript + Bootstrap) y API REST inicial en C\#/.NET 10; pantalla de inicio de sesión con validaciones, estados de carga y manejo de errores; encriptación de contraseñas con PBKDF2, autenticación mediante JWT, guards de navegación por rol (\texttt{DUENO}, \texttt{ADMIN}, \texttt{CHEF}) y vistas base por rol con pruebas automatizadas. \\
+\midrule
+18/12/2026 & \textit{[X h]} &
+  Implementación de \textbf{US06} en la rama \texttt{feature/platos}: maquetado y lógica de la lista de platos, formulario de creación/edición y vista del menú del restaurante con datos de prueba. Ajuste de la regla de platos predeterminados tras confirmación del profesor (permitir quitarlos del menú sin eliminarlos del catálogo, D-31), configuración de Bootstrap parcial para cumplir el presupuesto del paquete inicial (D-34 y D-35), documentación en \texttt{docu/DOCU.md} e integración a \texttt{develop}. \\
+\midrule
+20/12/2026 & \textit{[X h]} &
+  Revisión e integración a \texttt{develop} de los Pull Requests \#6 (US11, app móvil) y \#7 (US04, restaurantes y mesas). \\
+\midrule
+22/12/2026 & \textit{[X h]} &
+  Revisión e integración del Pull Request \#8 (US05, empleados y asignación). Análisis del modelo conceptual v3: líneas sin conectar, errores conceptuales y propuestas de mejora. Elaboración del \textbf{modelo conceptual v4} (D-64): jerarquía de catálogos PROVINCIA $\rightarrow$ CANTÓN $\rightarrow$ DISTRITO, UBICACIÓN unida solo a DISTRITO con el atributo Señas, relaciones M:N REGISTRA y RESIDE, \texttt{MESA.Ocupado} como atributo derivado y notas explicativas. Generación del \textbf{modelo relacional v2} (\textbf{US02}, D-65) con el mapeo ER a relacional y los atributos derivados marcados con cajas punteadas. \\
+\midrule
+23/12/2026 & \textit{[X h]} &
+  Revisión del modelo contra el enunciado (D-66): precio y costo congelados en INCLUYE, periodo de ocupación de 2 horas por mesa, \textit{feedback} 1:N con la relación ESCRIBE, observaciones del pedido, regla de carga del chef para \texttt{Tiempo\_estimado} y registro de las restricciones que se implementarán como \textit{triggers} en el Sprint 2. Unificación de nombres en los diagramas (D-67). Cierre en Azure DevOps de \textbf{US02} (AB\#56) y \textbf{US06} (AB\#76) con sus tareas. Preparación del despliegue: la API sirve la web compilada para IIS (D-68), con pruebas de rutas, y se creó un ejecutable de doble clic para la defensa (D-69), probado desde la red local con los tres roles. \\
+\midrule
+24/12/2026 & \textit{[X h]} &
+  Verificación de los requisitos del Sprint 1 contra el enunciado: compilación y pruebas de la web, ramas integradas y estado de las User Stories en Azure DevOps. Revisión y corrección de la documentación técnica (compilación de LaTeX, bibliografía, figuras del modelo, estados del plan de trabajo y Minuta 2). \\
+\end{longtable}
+
+\subsubsection*{Bitácora -- Mathías Fernando Calvo Fernández}
+\begin{longtable}{@{}p{2.3cm} p{1.8cm} p{10.8cm}@{}}
+\toprule
+\textbf{Fecha} & \textbf{Duración} & \textbf{Actividades realizadas} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Fecha} & \textbf{Duración} & \textbf{Actividades realizadas} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+18/12/2026 & 3 h &
+  Reunión grupal de diseño conceptual, configuración de Azure DevOps y distribución de User Stories (Minuta 1). Reubicación de \texttt{AGENTS.md} en la raíz y correcciones de conexiones y nombres en el diagrama conceptual v3. \\
+\midrule
+18/12/2026 & \textit{[X h]} &
+  Implementación completa de \textbf{US07} en la rama \texttt{feature/us07-pedidos-facturacion}: definición de modelos y datos de prueba coherentes (\texttt{MENU\_PRUEBA}, \texttt{AB\#85}); vista de pedidos activos ordenados por antigüedad (\texttt{AB\#82}); reglas y pantalla de selección de platos para facturación parcial por unidades (\texttt{AB\#83}); consulta y vista de factura lista para imprimir con consecutivo por restaurante (\texttt{AB\#84}); integración con \texttt{nav-restaurante}, pruebas unitarias, actualización de \texttt{docu/DOCU.md} y Pull Request \#1 hacia \texttt{develop}. \\
+\midrule
+19/12/2026 & \textit{[X h]} &
+  Avance de \textbf{US08} en la rama \texttt{feature/us08-vistas-chef}: creación de modelos, lógica de agrupación y datos de prueba de cocina (\texttt{AB\#87}); implementación de la vista de pedidos agrupados por chef y sin asignar (\texttt{AB\#87}); implementación de la funcionalidad para que el chef tome un pedido sin asignar (\texttt{AB\#88}). \\
+\end{longtable}
+
+\subsubsection*{Bitácora -- Saddy Andrés Guzmán Rojas}
+\begin{longtable}{@{}p{2.3cm} p{1.8cm} p{10.8cm}@{}}
+\toprule
+\textbf{Fecha} & \textbf{Duración} & \textbf{Actividades realizadas} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Fecha} & \textbf{Duración} & \textbf{Actividades realizadas} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+18/12/2026 & 3 h &
+  Reunión grupal de diseño conceptual, configuración de Azure DevOps y distribución de User Stories (Minuta 1). \\
+\midrule
+19/12/2026 & \textit{[X h]} &
+  Avance de \textbf{US09} en la aplicación móvil (React Native + TypeScript): creación y configuración del proyecto base móvil de RestTEC (\texttt{AB\#92}), implementación de la pantalla de registro de clientes (\texttt{AB\#93}) e implementación de la pantalla de inicio de sesión (\texttt{AB\#94}). \\
+\end{longtable}
+% =====================================================
+\section{Conclusiones y recomendaciones}
+% =====================================================
+\textit{[Espacio previsto para conclusiones y recomendaciones del proyecto.]}
+
+% =====================================================
+% Referencias bibliográficas
+% =====================================================
+% \nocite{*} incluye toda la bibliografía consultada, aunque no se cite en el texto.
+\nocite{*}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
