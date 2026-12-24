@@ -97,6 +97,9 @@ TestResults/
 launchSettings.local.json
 appsettings.Development.json
 appsettings.Local.json
+appsettings.Production.json
+# Carpeta de publicación para IIS (scripts/publicar.mjs): contiene la clave JWT y hashes
+/publish/
 
 # =========================
 # SQL Server
@@ -160,3 +163,14 @@ _site/
 # Descomentar SOLO si NO se quiere subir Actions,
 # templates de PR/issues o configuración del repo a GitHub:
 # .github/
+# Archivos generados al compilar LaTeX (el PDF final sí se versiona)
+docu/*.aux
+docu/*.bbl
+docu/*.blg
+docu/*.fdb_latexmk
+docu/*.fls
+docu/*.log
+docu/*.out
+docu/*.toc
+docu/*.synctex.gz
+docu/*.synctex(busy)

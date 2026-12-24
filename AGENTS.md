@@ -59,7 +59,7 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 - **PLATO**: `Id_plato`, Nombre, Descripción, Calorías, Tiempo_preparación, `Es_predeterminado`, **Cantidad (derivado)**.
 - **CATEGORÍA**: `Id_categoría`, Nombre.
 - **INGREDIENTE**: `Id_ingrediente`, Nombre.
-- **PEDIDO**: `Id_pedido`, Fecha_hora, Comensales, **Estado** (`No realizado`, `En preparacion`, `Listo`, `Entregado`), **Modalidad** (`Ahora`, `Reserva`), Inicio_ocupacion, **Fin_ocupacion (derivado = Inicio_ocupacion + 2 h)**, Observaciones.
+- **PEDIDO**: `Id_pedido`, Fecha_hora, Comensales, **Estado** (`No realizado`, `En preparacion`, `Listo`, `Entregado`), **Modalidad** (`Ahora`, `Reserva`), Inicio_ocupacion, **Fin_ocupacion (se guarda: Inicio_ocupacion + duración de la franja horaria)**, Observaciones.
 - **FACTURA**: `Id_factura`, Consecutivo, Fecha_hora, **Monto_total (derivado)**.
 - **FEEDBACK** (MongoDB): `Id_feedback`, Fecha_hora, Calificación (1–5), Comentario.
 
@@ -90,7 +90,7 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 
 ### Reglas derivadas
 - `Monto_total = Σ (DETALLA.Cantidad × INCLUYE.Precio_unitario)`. `Precio_unitario` y `Costo_unitario` se copian de OFRECE (restaurante del pedido) al crear el pedido, así cambiar el menú no altera facturas ni reportes. Sin impuestos ni servicio.
-- Periodo de ocupación: los horarios de reserva los genera la API en bloques fijos de 2 horas; el cliente elige `Inicio_ocupacion` y `Fin_ocupacion = Inicio_ocupacion + 2 h`. En modalidad Ahora, `Inicio_ocupacion = Fecha_hora`.
+- Periodo de ocupación (D-70): el cliente elige `Inicio_ocupacion` y la API calcula y **guarda** `Fin_ocupacion = Inicio_ocupacion + duración de la franja horaria` (configurable: almuerzo 75 min, cena de viernes y sábado 120 min, resto 90 min). Entre dos pedidos de una mesa se exige un **margen de limpieza de 15 min** (no se guarda, solo se usa al validar traslapes), y un **20 % de las mesas** de cada franja no se puede reservar (queda para la modalidad Ahora). La API genera los horarios disponibles con estas reglas. En modalidad Ahora, `Inicio_ocupacion = Fecha_hora`.
 - `PLATO.Cantidad` (derivado) = número de ingredientes del plato (filas de CONTIENE).
 - `Hora_estimada_fin = PEDIDO.Inicio_ocupacion + INCLUYE.Tiempo_estimado`.
 - `INCLUYE.Tiempo_estimado` (derivado) se calcula **al generar el pedido** a partir del tiempo de preparación de **ese** plato (nota del modelo), ajustado según la cantidad de ingredientes del plato y la carga de pedidos asignados al chef (enunciado). Como al crear el pedido aún no hay chef asignado, se usa la carga del chef con menos pedidos activos del restaurante. Se **guarda** en el relacional porque no se puede recalcular después.
