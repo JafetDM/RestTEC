@@ -37,7 +37,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-26 | 2026-12-18 | Se adopta el modelo conceptual `docu/Modelo conceptual RestTEC v3.drawio` (reemplaza a `v3_copy`). Resumen de cambios en la sección 9. | Ajustes de diseño del equipo: ubicaciones como catálogos, feedback por plato y nuevos atributos derivados. |
 | D-27 | 2026-12-18 | La sección de platos del administrador de restaurante vive en `features/restaurante/platos/`, con ruta hermana `restaurante/platos` y una navegación propia de la sección (`features/restaurante/nav-restaurante`), sin tocar el Shell compartido ni la vista de pedidos (US07). | Evita conflictos con el trabajo de otros integrantes en la misma vista. |
 | D-28 | 2026-12-18 | `PlatosApi` sigue el mismo patrón que `AuthApi` y `PedidosApi`: abstracción con `PlatosApiPrueba` (datos en memoria) registrada con `useFactory`. La regla "los 6 predeterminados no se eliminan" se valida en la vista **y** en la API de prueba. | En el Sprint 2 solo se cambia la implementación por la que llama a la API C# .NET; la API real también deberá validar la regla. |
-| D-29 | 2026-12-18 | Los platos predeterminados **se pueden editar**, pero **su nombre no se puede cambiar** (campo bloqueado en el formulario y validado en `PlatosApiPrueba`). | El enunciado solo prohíbe eliminarlos; cambiarles el nombre equivaldría a quitarlos del menú. **Pendiente de confirmar con el equipo.** |
+| D-29 | 2026-12-18 | Los platos predeterminados **se pueden editar**, pero **su nombre no se puede cambiar** (campo bloqueado en el formulario y validado en `PlatosApiPrueba`). | El enunciado solo prohíbe eliminarlos; cambiarles el nombre equivaldría a quitarlos del menú. **Confirmado por el equipo (2026-12-23):** cambiarle el nombre equivaldría a eliminarlo. |
 | D-30 | 2026-12-18 | Crear y editar un plato usan el mismo formulario (`/restaurante/platos/nuevo` y `/restaurante/platos/:idPlato/editar`). Reglas: nombre único (sin importar tildes ni mayúsculas), calorías enteras de 0 a 5000, tiempo entero de 1 a 240 min, al menos una categoría y un ingrediente. Se validan en el formulario **y** en la API de prueba. | Participación total de PLATO en PERTENECE y CONTIENE; los límites numéricos evitan datos absurdos. La API C# .NET deberá aplicar las mismas reglas. |
 | D-31 | 2026-12-18 | **Revisada (2026-12-18, a pedido de Jafet):** los platos predeterminados **se pueden quitar del menú** de un restaurante (relación OFRECE) y volver a agregarse, pero **no se pueden eliminar del catálogo de platos** (entidad PLATO). Al quitarlos no vuelven solos al menú. ~~Antes: siempre estaban en el menú y no se podían quitar.~~ | Cada restaurante decide qué ofrece; el catálogo general conserva siempre los 6 platos. Se valida en la web (vista y API de prueba); en el Sprint 2 la BD lo refuerza con un trigger (sección 11). **Confirmado por el profesor (2026-12-18):** el "menú" del que el enunciado dice que esos platos "NO pueden ser eliminados" es el catálogo general de platos, no el menú de cada restaurante. |
 | D-32 | 2026-12-18 | El menú (relación OFRECE) tiene su propia abstracción `MenuApi` en `features/restaurante/menu/`. La implementación de prueba usa `PlatosApi` como catálogo, así los platos creados en el formulario quedan disponibles para el menú. El restaurante no se envía desde la web: lo determina la sesión (en el Sprint 2, el token). | Regla de seguridad de `AGENTS.md`: un administrador solo opera sobre su restaurante. |
@@ -65,13 +65,17 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-54 | 2026-12-18 | La vista agrupa los pedidos así: **Sin asignar** y **Mis pedidos** siempre aparecen (aunque estén vacíos), y después un grupo por cada otro chef con pedidos, ordenados por nombre. Dentro de cada grupo, del primero al último solicitado. "Mis pedidos" se decide con el `idEmpleado` de la sesión. | Requisito del enunciado ("agruparse por chef y los que aún no han sido asignados"). Los dos primeros grupos son los que el chef usa para trabajar, por eso van arriba. |
 | D-55 | 2026-12-18 | `ordenarPorAntiguedad` (`restaurante/pedidos/pedidos.utils.ts`) es genérica y la usan la vista del restaurante y la de cocina. | Un solo criterio de orden para todos los pedidos. |
 | D-56 | 2026-12-19 | **Tomar un pedido** (AB#88): solo se pueden tomar pedidos activos **sin chef**. Al tomarlo se asigna al chef de la sesión (relación PREPARA) y pasa a **En preparación**. El chef no se envía desde la web: lo determina la sesión (en el Sprint 2, el token). Si otro chef lo tomó primero, la API responde con un error que dice quién lo tiene y la vista recarga la lista. Mientras se toma un pedido, todos los botones "Tomar pedido" se bloquean. | Evita que dos chefs preparen el mismo pedido y que un doble clic mande dos solicitudes. La API C# .NET deberá hacer la asignación con una condición `WHERE Id_chef IS NULL` (o equivalente) para que la regla se cumpla aunque dos chefs tomen el pedido al mismo tiempo. |
-| D-57 | 2026-12-19 | **Control de tiempos por plato** (AB#89): en "Mis pedidos" cada plato muestra el tiempo restante, una barra con el porcentaje del tiempo estimado que ya pasó y la hora estimada de fin, calculada con la fórmula del modelo (`Hora_estimada_fin = PEDIDO.Fecha_hora + INCLUYE.Tiempo_estimado`). Los tiempos se actualizan solos cada 30 s. Al cumplirse el tiempo, el plato queda en rojo "esperando que confirmes", y el chef lo marca con el botón **Listo** (también puede hacerlo antes si terminó). Cuando todos los platos del pedido están listos, el pedido pasa a **Listo**. Solo el chef asignado puede confirmar platos. | El enunciado pide "tiempo transcurrido versus tiempo estimado" y que al completarse el tiempo el sistema espere la confirmación del chef. Como el tiempo cuenta desde que se generó el pedido (fórmula del modelo), un pedido que se toma tarde puede aparecer con tiempos ya cumplidos; es lo esperado porque el tiempo estimado ya considera la carga del chef. |
+| D-57 | 2026-12-19 | **Control de tiempos por plato** (AB#89): en "Mis pedidos" cada plato muestra el tiempo restante, una barra con el porcentaje del tiempo estimado que ya pasó y la hora estimada de fin, calculada con la fórmula del modelo (`Hora_estimada_fin = PEDIDO.Fecha_hora + INCLUYE.Tiempo_estimado`). **Nota (D-66):** el modelo cambió a `Hora_estimada_fin = PEDIDO.Inicio_ocupacion + INCLUYE.Tiempo_estimado`. Con los datos de prueba actuales (sin reservas) da lo mismo, porque en modalidad Ahora `Inicio_ocupacion = Fecha_hora`; al conectar la vista Chef con la API hay que usar `Inicio_ocupacion` en `cocina.utils.ts` para que los pedidos con reserva muestren la hora correcta. Los tiempos se actualizan solos cada 30 s. Al cumplirse el tiempo, el plato queda en rojo "esperando que confirmes", y el chef lo marca con el botón **Listo** (también puede hacerlo antes si terminó). Cuando todos los platos del pedido están listos, el pedido pasa a **Listo**. Solo el chef asignado puede confirmar platos. | El enunciado pide "tiempo transcurrido versus tiempo estimado" y que al completarse el tiempo el sistema espere la confirmación del chef. Como el tiempo cuenta desde que se generó el pedido (fórmula del modelo), un pedido que se toma tarde puede aparecer con tiempos ya cumplidos; es lo esperado porque el tiempo estimado ya considera la carga del chef. |
 | D-58 | 2026-12-19 | Los datos de prueba de la cocina (`cocina/datos-prueba.ts`) **se arman a partir de los del administrador** (`restaurante/pedidos/datos-prueba.ts`): son los mismos pedidos sin entregar, con las mismas horas, mesas, chefs y platos. Solo se agrega el tiempo estimado de cada plato (`TIEMPO_ESTIMADO_PRUEBA`, el tiempo base del plato). Se movieron las horas de los pedidos #1042, #1043 y #1044 (38, 30 y 22 minutos antes de abrir la página) para que el control de tiempos muestre todos sus casos, sin cambiar el orden de la lista. `cocina/datos-prueba.spec.ts` verifica que todo cuadre. | Que las dos vistas cuenten siempre la misma historia y que un cambio en un lado no las desalinee. En el Sprint 2 el tiempo estimado lo calcula la API según los ingredientes del plato y los pedidos que ya tiene el chef. |
 | D-59 | 2026-12-20 | Catálogo compartido de ubicaciones de Costa Rica (`PROVINCIAS_CR`, `CANTONES_CR`, `DISTRITOS_CR` y filtrado en cascada) en `web/src/app/core/ubicaciones/`. | Requisito del enunciado (provincia/cantón/distrito desde lista, nunca texto libre). Al vivir en `core/ubicaciones/` lo reutilizan Restaurantes (US04) y Empleados (US05). |
 | D-60 | 2026-12-20 | La gestión de restaurantes y mesas (rol `DUENO`, US04) vive detrás de la abstracción `RestaurantesApi` (`RestaurantesApiPrueba` registrada con `providedIn: 'root'` en `features/administracion/restaurantes/restaurantes-api.ts`) con navegación propia (`NavAdministracion`). Rutas lazy: `/administracion`, `/administracion/restaurantes/nuevo`, `/administracion/restaurantes/:idRestaurante/editar`, `/administracion/mesas` y `/administracion/restaurantes/:idRestaurante/mesas`. | Mismo patrón desacoplado que `PlatosApi` (D-28), `PedidosApi` (D-36) y `ReportesApi` (D-45). En el Sprint 2 solo se reemplaza la implementación por la que llama a la API C# .NET. |
 | D-61 | 2026-12-20 | Reglas de negocio en restaurantes y mesas (validadas en la vista y en `RestaurantesApiPrueba`; la API del Sprint 2 debe replicarlas): relación `GERENCIA` 1:1 (solo `ADMIN` disponibles + el actual al editar), al menos un teléfono válido y sin duplicados, número de mesa único por restaurante, suma de capacidades de mesas ≤ capacidad del restaurante, y bloqueo al eliminar mesas ocupadas o restaurantes con mesas ocupadas. | Mantiene coherencia con el modelo conceptual v3 (`GERENCIA` 1:1, `MESA` débil con `Ocupado` derivado) y evita inconsistencias sobre pedidos activos. |
 | D-62 | 2026-12-20 | La gestión de empleados y su asignación a restaurantes (rol `DUENO`, US05) vive detrás de la abstracción `EmpleadosApi` (`EmpleadosApiPrueba` en `features/administracion/empleados/empleados-api.ts`, `providedIn: 'root'`) con rutas lazy `/administracion/empleados`, `/administracion/empleados/nuevo`, `/administracion/empleados/:idEmpleado/editar` y `/administracion/asignacion`, integradas en `NavAdministracion`. | Mismo patrón desacoplado que `RestaurantesApi` (D-60); en el Sprint 2 solo se reemplaza por `HttpEmpleadosApi` sin cambiar las vistas. |
 | D-63 | 2026-12-20 | Reglas de negocio de empleados y asignación `TRABAJA_EN` (validadas en vista y `EmpleadosApiPrueba`, a replicar en API Sprint 2): contraseña obligatoria al crear (≥ 8 caracteres) y opcional al editar (nunca devuelta ni mostrada), correo único normalizado, edad ≥ 18 años, residencia desde `core/ubicaciones/`, ≥ 1 teléfono válido sin duplicados, bloqueo al eliminar al único `DUENO`, y asignación `N:1` exclusiva para `ADMIN` y `CHEF`. | Cumple el enunciado y el modelo v3 sin exponer credenciales ni dejar el sistema sin administrador general. |
+| D-64 | 2026-12-22 | Se adopta el modelo conceptual `docu/Modelo conceptual RestTEC v4.drawio` (reemplaza a v3). Cambios en la sección 9. | Corrige errores detectados en la revisión: jerarquía de catálogos, feedback sin pedido, notas de atributos derivados y nombres de relaciones. |
+| D-65 | 2026-12-22 | Modelo relacional **v2** (`docu/Modelo relacional RestTEC v2.drawio`) generado desde el conceptual v4 con el mapeo ER de Elmasri y Navathe: 25 tablas (23 en SQL Server, FEEDBACK y RECIBE en MongoDB) y 32 llaves foráneas. Detalle en la sección 9. | Debe ser equivalente al modelo conceptual; es la base de los scripts de SQL Server y PostgreSQL. |
+| D-66 | 2026-12-23 | Cobertura del enunciado en el modelo v4 / relacional v2: precio y costo congelados en INCLUYE, periodo de ocupación del pedido (Modalidad, Inicio_ocupacion; fin = inicio + 2 h), EVALÚA 1:N, ESCRIBE (cliente autor del feedback), `PEDIDO.Observaciones`, regla de carga del chef y restricciones de integridad. Detalle en la sección 9. | Revisión de `docu/Proyecto2026.pdf` contra el modelo y contra lo ya implementado en la app móvil. |
+| D-67 | 2026-12-23 | Nombres unificados en los diagramas: UBICACIÓN–DISTRITO se llama **ESTÁ_EN** (TIENE queda solo para RESTAURANTE–MESA); EMPLEADO usa `Nombre_completo` como CLIENTE; FACTURA y FEEDBACK usan `Fecha_hora` (un solo valor) como PEDIDO; UBICACIÓN y CANTÓN con tilde en el conceptual (el relacional sigue sin tildes); `RESTAURANTE.Capacidad` es almacenada, con Σ capacidad de mesas ≤ capacidad del restaurante. | Nombres únicos y consistentes para el mapeo y la defensa; `Fecha_hora` coincide con el código (`fechaHora` en la web y el móvil); la regla de capacidad ya la valida la vista de restaurantes (US04). |
 
 ## 2. Entorno de desarrollo
 
@@ -87,7 +91,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 
 | Componente | Carpeta | Estado |
 |---|---|---|
-| Web (Angular) | `web/` | US03 (AB#61) completa. US04 (AB#66) completa: lista de restaurantes, formulario crear/editar con ubicaciones en cascada y vista de mesas por restaurante. US05 (AB#71) completa: lista de empleados, formulario crear/editar y vista de asignación a restaurantes. US06 (AB#76) en progreso: lista de platos (AB#77), formulario (AB#78) y menú (AB#79) listos. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US08 (AB#86) completa: pedidos de la cocina agrupados por chef, tomar pedido, control de tiempos por plato y datos de prueba. US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 329 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
+| Web (Angular) | `web/` | US03 (AB#61) completa. US04 (AB#66) completa: lista de restaurantes, formulario crear/editar con ubicaciones en cascada y vista de mesas por restaurante. US05 (AB#71) completa: lista de empleados, formulario crear/editar y vista de asignación a restaurantes. US06 (AB#76) completa: lista de platos, formulario y menú, con datos de prueba. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US08 (AB#86) completa: pedidos de la cocina agrupados por chef, tomar pedido, control de tiempos por plato y datos de prueba. US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 329 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 27 pruebas en `api/RestTEC.Api.Tests`. Sin BD todavía. |
 | BD SQL Server | — | No iniciado |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
@@ -133,14 +137,14 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 - **AB#74** (`vista-asignacion/`, ruta `/administracion/asignacion`): selector de restaurante con tabla de personal asignado (**Desasignar**) y tabla de empleados `ADMIN`/`CHEF` disponibles o en otros locales (**Asignar** / **Trasladar aquí**), con búsqueda y filtro *Solo sin asignar*.
 - **AB#75** (`empleados.datos-prueba.ts`): 10 empleados coherentes con Auth, US04, US07 y US08 (incluyendo empleados sin asignar). Pruebas: `empleados.utils.spec.ts`, `empleados-api.spec.ts`, `lista-empleados.spec.ts`, `formulario-empleado.spec.ts` y `vista-asignacion.spec.ts` (18 pruebas).
 
-### AB#76: US06 – Vistas de gestión de platos y menú
+### AB#76: US06 – Vistas de gestión de platos y menú (completa)
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| AB#77 | Maquetar la lista de platos | Hecho (pendiente de commit) |
-| AB#78 | Crear el formulario de plato | Hecho (pendiente de commit) |
-| AB#79 | Crear la vista del menú | Hecho (pendiente de commit) |
-| AB#80 | Cargar datos de prueba en las vistas | Parcial: AB#77 ya incluye los 6 platos predeterminados, las 11 categorías y 4 platos propios (`platos.datos-prueba.ts`). |
+| AB#77 | Maquetar la lista de platos | Hecho |
+| AB#78 | Crear el formulario de plato | Hecho |
+| AB#79 | Crear la vista del menú | Hecho |
+| AB#80 | Cargar datos de prueba en las vistas | Hecho: incluye los 6 platos predeterminados, las 11 categorías y 4 platos propios (`platos.datos-prueba.ts`). |
 
 **AB#77 en detalle** (`/restaurante/platos`, solo rol ADMIN):
 - Tabla con nombre, descripción, categorías, calorías, tiempo de preparación y cantidad de ingredientes (atributo derivado `PLATO.Cantidad`).
@@ -408,24 +412,67 @@ Resultado: 31/31 verificaciones correctas, sin excepciones ni errores en la cons
 | Al generar el hash, la salida incluía un mensaje de `launchSettings`. | `dotnet run` imprime el perfil de arranque. | Usar `dotnet run --no-launch-profile -- hash "<contraseña>"`. |
 | Aviso de vulnerabilidad alta en `Microsoft.Bcl.Cryptography` 10.0.2. | Dependencia indirecta del paquete JWT. | Se fijó la versión 10.0.16. |
 
-## 9. Cambios del modelo conceptual v3 (D-26)
+## 9. Modelo conceptual (D-26, D-64, D-66)
 
-| Cambio | Antes | Ahora |
+### Cambios de v3 a v4 (2026-12-22)
+
+| Cambio | Antes (v3) | Ahora (v4) |
 |---|---|---|
-| Ubicaciones | Atributos compuestos Dirección / Residencia / Ubicación (Provincia, Cantón, Distrito) en CLIENTE, EMPLEADO y RESTAURANTE. | Entidad **UBICACIÓN** (`Id_ubicacion`) relacionada con los catálogos **PROVINCIA**, **CANTÓN** y **DISTRITO** (Id, Nombre). CLIENTE, EMPLEADO y RESTAURANTE se relacionan con UBICACIÓN. |
-| Feedback | EVALÚA: FEEDBACK – PEDIDO (1:1). | **RECIBE**: FEEDBACK – PLATO (M:N, participación total de FEEDBACK). |
-| PLATO | — | Nuevo atributo derivado **Cantidad** = número de ingredientes. |
-| CONTIENE | Atributo Cantidad. | Sin atributos. |
-| INCLUYE.Tiempo_estimado | Atributo almacenado. | **Derivado** (nota del modelo: suma de los tiempos de los platos). |
+| Ubicación de personas | CLIENTE / EMPLEADO – UBICACIÓN con TIENE (N:1). | **REGISTRA** (CLIENTE – UBICACIÓN) y **RESIDE** (EMPLEADO – UBICACIÓN), ambas **M:N**: una persona puede tener varias direcciones y varias personas comparten ubicación. |
+| Ubicación del restaurante | TIENE (N:1). | **SE_UBICA** (1:1): no puede haber más de un restaurante por distrito. |
+| Jerarquía de catálogos | PROVINCIA, CANTÓN y DISTRITO se unían por separado a UBICACIÓN con tres relaciones TIENE 1:1, sin relación entre ellos (permitía combinaciones inválidas e impedía el filtro en cascada). | **COMPRENDE** (PROVINCIA 1:N CANTÓN) y **SE_DIVIDE_EN** (CANTÓN 1:N DISTRITO), con participación total de CANTÓN y DISTRITO. UBICACIÓN se une **solo a DISTRITO** (ESTÁ_EN, N:1); cantón y provincia se deducen. |
+| Feedback | Solo RECIBE (FEEDBACK – PLATO): no se sabía qué pedido ni qué cliente. | Nueva **EVALÚA** (PEDIDO **1:N** FEEDBACK, total de FEEDBACK): un pedido entregado puede recibir varios feedback, como hace la app móvil, pero cada plato se califica una sola vez. Nueva **ESCRIBE** (CLIENTE 1:N FEEDBACK): el enunciado pide registrar al usuario y FEEDBACK vive en MongoDB, donde no se puede llegar al cliente por REALIZA sin cruzar de base de datos. Los platos de RECIBE deben estar en el pedido evaluado. |
+| `MESA.Ocupado` | Atributo almacenado. | **Derivado**: algún pedido de la mesa tiene un periodo [Inicio_ocupacion, Fin_ocupacion) que incluye la hora actual. |
+| Periodo de la mesa | Sin periodo (el enunciado pide mostrar "el periodo en que están disponibles"). | PEDIDO gana **Modalidad** (Ahora o Reserva), **Inicio_ocupacion** y **Fin_ocupacion (derivado = Inicio + 2 h)**. Los horarios de reserva los genera la API con esa regla fija; los periodos libres de una mesa son los huecos entre sus pedidos. En modalidad Ahora, `Inicio_ocupacion = Fecha_hora`. `Hora_estimada_fin` pasa a ser `Inicio_ocupacion + Tiempo_estimado` (coincide con el enunciado en modalidad Ahora; en Reserva el plato se prepara para la hora reservada). |
+| Precio histórico | `Monto_total` y la ganancia se calculaban con el precio y costo **actuales** de OFRECE. | INCLUYE gana **Precio_unitario** y **Costo_unitario**, copiados de OFRECE al crear el pedido. `Monto_total = Σ DETALLA.Cantidad × INCLUYE.Precio_unitario`. Cambiar o quitar un plato del menú ya no altera facturas ni reportes. |
+| `PEDIDO.Observaciones` | No existía (la app móvil sí lo guardaba). | Nuevo atributo. |
+| UBICACIÓN | Solo `Id_ubicacion`. | Nuevo atributo **Señas** (detalle de la dirección). Distingue ubicaciones del mismo distrito, p. ej. dos casas de una misma persona (REGISTRA/RESIDE M:N). Se descartó eliminar UBICACIÓN porque sin ella no se pueden registrar dos casas en el mismo distrito. |
+| Notas | `PLATO.Cantidad` como "sumatoria"; `Tiempo_estimado` como suma de todos los platos. | `Cantidad` = número de ingredientes. `Tiempo_estimado` = tiempo de **ese** plato en el pedido, ajustado por ingredientes y carga del chef. Notas nuevas para Ocupado, la jerarquía y el feedback. |
+| Nombres | `Name1`/`Name2`; la relación del empleado se llamaba REGISTRA y la del cliente RESIDE. | `Nombre1`/`Nombre2`; los nombres se intercambiaron (el empleado RESIDE, el cliente REGISTRA su dirección). |
 
-**Correcciones hechas al `.drawio` (2026-12-18):**
-- Los subatributos del nombre de EMPLEADO pasaron de `Name1`/`Name2` a `Nombre1`/`Nombre2`.
-- La línea de PLATO a RECIBE (cardinalidad N) tenía el extremo suelto: llegaba visualmente a la punta derecha del rombo pero no estaba unida a él. Ahora está conectada. Era la única línea suelta del diagrama.
+Cambios anteriores (v3_copy → v3): UBICACIÓN y catálogos en lugar de atributos compuestos; RECIBE (FEEDBACK–PLATO) en lugar de EVALÚA (FEEDBACK–PEDIDO); `PLATO.Cantidad` derivado; CONTIENE sin atributos; `INCLUYE.Tiempo_estimado` derivado.
 
-**Pendiente de confirmar con el equipo:**
-1. `MESA.Ocupado` no aparece como derivado en el diagrama; `AGENTS.md` lo mantiene como derivado (la mesa tiene un pedido activo).
-2. Cardinalidad de "Tiene" (ubicación). En el diagrama, CLIENTE / EMPLEADO / RESTAURANTE llevan "1" y UBICACIÓN lleva "N". Con la notación de Elmasri y Navathe (la etiqueta junto a una entidad indica cuántas instancias de ella corresponden a una de la otra), eso se lee como "un cliente tiene N ubicaciones y cada ubicación es de un solo cliente". `AGENTS.md` asume lo contrario, N:1 (cada cliente tiene **una** ubicación y varias personas pueden compartirla). Si la intención es N:1, hay que intercambiar las etiquetas en las tres relaciones.
-3. Cardinalidad de "Tiene" (catálogos). UBICACIÓN – PROVINCIA / CANTÓN / DISTRITO tienen "1" en ambos lados (1:1), pero muchas ubicaciones comparten la misma provincia. `AGENTS.md` asume N:1; para eso, la etiqueta junto a UBICACIÓN debe ser "N".
+### Modelo relacional v2 (D-65)
+
+`docu/Modelo relacional RestTEC v2.drawio` reemplaza a la v1 (`Modelo relacional RestTEC v1.drawio`, basada en el conceptual v3), que se conserva como referencia. Mapeo del conceptual v4, paso a paso:
+
+| Paso | Resultado |
+|---|---|
+| 1. Entidades fuertes | PROVINCIA, CANTON, DISTRITO, UBICACION (con `Senas`), CATEGORIA, INGREDIENTE, PLATO, RESTAURANTE, EMPLEADO, CLIENTE, PEDIDO, FACTURA y FEEDBACK. El nombre compuesto se guarda en sus partes. |
+| 2. Entidad débil | MESA (`Id_restaurante`, `Numero`). |
+| 3. Relaciones 1:1 | GERENCIA → `RESTAURANTE.Id_gerente` y SE_UBICA → `RESTAURANTE.Id_ubicacion` (ambas UNIQUE). |
+| 4. Relaciones 1:N | `CANTON.Id_provincia`, `DISTRITO.Id_canton`, `UBICACION.Id_distrito`, `EMPLEADO.Id_restaurante`, `PEDIDO.Cedula_cliente`, `PEDIDO.(Id_restaurante, Numero_mesa)`, `PEDIDO.Id_chef`, `FACTURA.Id_pedido`, `FEEDBACK.Id_pedido` (EVALÚA) y `FEEDBACK.Cedula_cliente` (ESCRIBE). |
+| 5. Relaciones M:N | Tablas REGISTRA, RESIDE, OFRECE, PERTENECE, CONTIENE, INCLUYE, DETALLA y RECIBE. |
+| 6. Multivaluados | TELEFONO_CLIENTE, TELEFONO_EMPLEADO y TELEFONO_RESTAURANTE. |
+
+Decisiones del mapeo:
+- Los derivados no son columnas: en el diagrama aparecen como **caja punteada gris** junto a su tabla, y en los scripts se implementan como vistas o consultas (`Monto_total`, `PLATO.Cantidad`, `MESA.Ocupado`, `PEDIDO.Fin_ocupacion`, `Hora_estimada_fin`). La excepción es **`INCLUYE.Tiempo_estimado`, que sí se guarda**: depende de la carga del chef al crear el pedido, que después cambia, así que no se puede recalcular. Como al crear el pedido todavía no hay chef asignado, se usa la carga (pedidos activos) del chef con menos pedidos del restaurante.
+- CLIENTE y EMPLEADO ya no tienen `Id_ubicacion`: sus direcciones van en REGISTRA y RESIDE (M:N).
+- `FEEDBACK.Id_pedido`, `FEEDBACK.Cedula_cliente` y `RECIBE.Id_plato` (MongoDB) referencian a SQL Server de forma lógica (**flecha punteada**): ninguna BD puede verificar esa llave foránea, así que la API valida la integridad.
+
+### Restricciones que el diagrama no expresa (validar en API y BD)
+- Selección en cascada en la web y el móvil: al elegir la provincia se cargan sus cantones; al elegir el cantón, sus distritos. Solo se guarda el distrito. Al editar, se parte del distrito guardado y se precargan su cantón y su provincia.
+- Un solo restaurante por distrito (índice único sobre el distrito de la ubicación del restaurante).
+- Un FEEDBACK solo se crea para un pedido Entregado, `Cedula_cliente` debe ser el cliente del pedido, y califica solo platos que estén en INCLUYE de ese pedido; cada plato se califica **una sola vez** por pedido.
+- `Comensales` ≤ capacidad de la mesa del pedido.
+- Dos pedidos de la misma mesa no pueden tener periodos de ocupación que se traslapen.
+- `Correo` único en CLIENTE (en EMPLEADO ya lo es).
+- El chef de un pedido (`Id_chef`) tiene rol Chef y trabaja (TRABAJA_EN) en el restaurante del pedido.
+- El gerente (`Id_gerente`) tiene rol Admin y trabaja en el restaurante que gerencia.
+- `Consecutivo` único por restaurante. FACTURA no tiene el restaurante directamente, así que no basta un índice único: se genera dentro de una transacción y se refuerza con un trigger (sección 11).
+- Σ `MESA.Capacidad` de un restaurante ≤ `RESTAURANTE.Capacidad` (ya validado en la vista de restaurantes, US04).
+- Al menos un teléfono por cliente, empleado y restaurante: la BD no lo puede exigir con una llave foránea; lo valida la API.
+- La suma de cantidades facturadas de un plato en un pedido no excede lo pedido en INCLUYE.
+- `Precio_unitario` y `Costo_unitario` se copian de OFRECE (restaurante del pedido) al crear el pedido y no se modifican después.
+
+### Nombres unificados (D-67)
+- ESTÁ_EN (UBICACIÓN – DISTRITO); TIENE queda solo para la relación identificadora RESTAURANTE – MESA.
+- `Nombre_completo` en CLIENTE y EMPLEADO.
+- `Fecha_hora` en PEDIDO, FACTURA y FEEDBACK (antes FACTURA y FEEDBACK tenían `Fecha` y `Hora`).
+- UBICACIÓN y CANTÓN con tilde en el conceptual; en el relacional los nombres siguen sin tildes.
+- `RESTAURANTE.Capacidad` es almacenada (ver restricción).
+
+No queda nada pendiente de decidir sobre el modelo.
 
 ## 10. Bootstrap parcial y tamaño del paquete (D-34, D-35)
 
@@ -488,4 +535,18 @@ La web y las APIs de prueba ya validan estas reglas, pero la regla de `AGENTS.md
 Notas:
 - El trigger de SQL Server debe procesar todas las filas de `deleted` (los `DELETE` pueden afectar varias filas a la vez), no solo una.
 - Agregar una prueba de integración en la API: `DELETE` de un predeterminado → 409 y el plato sigue existiendo; quitarlo del menú → 204/200.
+
+### Triggers pendientes por restricciones del modelo (D-66)
+
+Se implementan más adelante, junto con los scripts de la BD:
+
+| Regla | Tabla | Trigger sugerido |
+|---|---|---|
+| `Consecutivo` único por restaurante | `FACTURA` | Al insertar: calcular el siguiente consecutivo del restaurante (FACTURA → PEDIDO → MESA) y rechazar duplicados. |
+| Periodos de una mesa sin traslape | `PEDIDO` | Al insertar o actualizar: rechazar si otro pedido de la misma mesa tiene `[Inicio_ocupacion, Inicio_ocupacion + 2 h)` traslapado. |
+| `Comensales` ≤ capacidad de la mesa | `PEDIDO` | Al insertar o actualizar: comparar con `MESA.Capacidad`. |
+| Chef y gerente del restaurante correcto | `PEDIDO`, `RESTAURANTE` | Verificar rol y TRABAJA_EN de `Id_chef` e `Id_gerente`. |
+| Cantidad facturada ≤ cantidad pedida | `DETALLA` | Al insertar: Σ `DETALLA.Cantidad` del plato en el pedido ≤ `INCLUYE.Cantidad`. |
+| Capacidad de mesas ≤ capacidad del restaurante | `MESA`, `RESTAURANTE` | Al insertar o actualizar una mesa, o al bajar la capacidad del restaurante: Σ `MESA.Capacidad` ≤ `RESTAURANTE.Capacidad`. |
+| Precio y costo congelados | `INCLUYE` | Al actualizar: rechazar cambios en `Precio_unitario` y `Costo_unitario`. |
 

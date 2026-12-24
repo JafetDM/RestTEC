@@ -1,7 +1,7 @@
 # AGENTS.md — RestTEC
 
 Reglas fundamentales para cualquier agente (o persona) que trabaje en este repositorio.
-Fuentes de verdad: `docu/Proyecto2026.pdf` (enunciado) y `docu/Modelo conceptual RestTEC v3.drawio` (modelo conceptual).
+Fuentes de verdad: `docu/Proyecto2026.pdf` (enunciado) y `docu/Modelo conceptual RestTEC v4.drawio` (modelo conceptual). El modelo relacional (`docu/Modelo relacional RestTEC v2.drawio`) se deriva del conceptual y debe mantenerse equivalente.
 Si algo aquí contradice el enunciado, **manda el enunciado**. Si el modelo conceptual cambia, actualizar este archivo.
 
 ---
@@ -47,21 +47,21 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 | 2 | **16 ene 2027** | API C#/.NET; SQL Server; vistas conectadas; PDFs desde BD; móvil SQLite + sync; IIS local. |
 | 3 | **30 ene 2027** | PostgreSQL; despliegue en Azure. |
 
-## 4. Modelo de datos (resumen del modelo conceptual v3)
+## 4. Modelo de datos (resumen del modelo conceptual v4)
 
 ### Entidades
-- **CLIENTE**: `Cédula` (PK), Nombre_completo (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, **Teléfonos (multivaluado)**, Correo, Contraseña. Su dirección es una UBICACIÓN.
-- **EMPLEADO**: `Id_empleado`, Nombre (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, Salario, **Rol** (`Dueño`, `Admin`, `Chef`), Correo (único), Contraseña, **Teléfonos (multivaluado)**. Su residencia es una UBICACIÓN.
-- **RESTAURANTE**: `Id_restaurante`, Nombre, Capacidad, **Teléfonos (multivaluado)**. Su ubicación es una UBICACIÓN.
-- **MESA** (*entidad débil* de RESTAURANTE): `Número` (llave parcial), Capacidad, Ocupado (derivado: la mesa tiene un pedido activo).
-- **UBICACIÓN**: `Id_ubicacion`. Combina una PROVINCIA, un CANTÓN y un DISTRITO.
-- **PROVINCIA**, **CANTÓN**, **DISTRITO** (catálogos): `Id_provincia` / `Id_canton` / `Id_distrito`, Nombre.
+- **CLIENTE**: `Cédula` (PK), Nombre_completo (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, **Teléfonos (multivaluado)**, Correo, Contraseña. Registra una o varias UBICACIONES (dirección).
+- **EMPLEADO**: `Id_empleado`, Nombre_completo (Nombre1, Nombre2, Apellido1, Apellido2), Fecha_nacimiento, Salario, **Rol** (`Dueño`, `Admin`, `Chef`), Correo (único), Contraseña, **Teléfonos (multivaluado)**. Reside en una o varias UBICACIONES.
+- **RESTAURANTE**: `Id_restaurante`, Nombre, Capacidad (almacenada; la suma de la capacidad de sus mesas no puede superarla), **Teléfonos (multivaluado)**. Su ubicación es una UBICACIÓN.
+- **MESA** (*entidad débil* de RESTAURANTE): `Número` (llave parcial), Capacidad, Ocupado (derivado: algún pedido de la mesa tiene un periodo de ocupación que incluye la hora actual).
+- **UBICACIÓN**: `Id_ubicacion`, Señas (detalle de la dirección). Está en un DISTRITO; el cantón y la provincia se obtienen por la jerarquía.
+- **PROVINCIA**, **CANTÓN**, **DISTRITO** (catálogos): `Id_provincia` / `Id_canton` / `Id_distrito`, Nombre. Forman una jerarquía: provincia → cantones → distritos.
 - **PLATO**: `Id_plato`, Nombre, Descripción, Calorías, Tiempo_preparación, `Es_predeterminado`, **Cantidad (derivado)**.
 - **CATEGORÍA**: `Id_categoría`, Nombre.
 - **INGREDIENTE**: `Id_ingrediente`, Nombre.
-- **PEDIDO**: `Id_pedido`, Fecha_hora, Comensales, **Estado** (`No realizado`, `En preparacion`, `Listo`, `Entregado`).
-- **FACTURA**: `Id_factura`, Consecutivo, Fecha, Hora, **Monto_total (derivado)**.
-- **FEEDBACK** (MongoDB): `Id_feedback`, Fecha, Hora, Calificación (1–5), Comentario.
+- **PEDIDO**: `Id_pedido`, Fecha_hora, Comensales, **Estado** (`No realizado`, `En preparacion`, `Listo`, `Entregado`), **Modalidad** (`Ahora`, `Reserva`), Inicio_ocupacion, **Fin_ocupacion (derivado = Inicio_ocupacion + 2 h)**, Observaciones.
+- **FACTURA**: `Id_factura`, Consecutivo, Fecha_hora, **Monto_total (derivado)**.
+- **FEEDBACK** (MongoDB): `Id_feedback`, Fecha_hora, Calificación (1–5), Comentario.
 
 ### Relaciones
 | Relación | Entre | Card. | Atributos / notas |
@@ -69,24 +69,31 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 | TRABAJA_EN | EMPLEADO – RESTAURANTE | N:1 | asignar/desasignar |
 | GERENCIA | EMPLEADO(Admin) – RESTAURANTE | 1:1 | todo restaurante tiene gerente (total) |
 | TIENE | RESTAURANTE – MESA | 1:N | identificadora (MESA débil) |
-| TIENE (ubicación) | CLIENTE / EMPLEADO / RESTAURANTE – UBICACIÓN | N:1 | dirección del cliente, residencia del empleado, ubicación del restaurante |
-| TIENE (catálogos) | UBICACIÓN – PROVINCIA / CANTÓN / DISTRITO | N:1 | cada ubicación tiene una provincia, un cantón y un distrito |
+| REGISTRA | CLIENTE – UBICACIÓN | M:N | dirección del cliente; puede tener varias y varios clientes comparten ubicación (total de CLIENTE) |
+| RESIDE | EMPLEADO – UBICACIÓN | M:N | residencia del empleado; mismo criterio (total de EMPLEADO) |
+| SE_UBICA | RESTAURANTE – UBICACIÓN | 1:1 | **no puede haber más de un restaurante por distrito** (total de RESTAURANTE) |
+| ESTÁ_EN | UBICACIÓN – DISTRITO | N:1 | cada ubicación está en un distrito (total de UBICACIÓN); cantón y provincia se deducen por SE_DIVIDE_EN y COMPRENDE |
+| COMPRENDE | PROVINCIA – CANTÓN | 1:N | todo cantón pertenece a una provincia (total de CANTÓN) |
+| SE_DIVIDE_EN | CANTÓN – DISTRITO | 1:N | todo distrito pertenece a un cantón (total de DISTRITO) |
 | OFRECE | RESTAURANTE – PLATO | M:N | **Costo, Precio** (= el menú del restaurante) |
 | PERTENECE | PLATO – CATEGORÍA | N:M | todo plato tiene ≥1 categoría |
 | CONTIENE | PLATO – INGREDIENTE | N:M | todo plato tiene ≥1 ingrediente |
 | REALIZA | CLIENTE – PEDIDO | 1:N | todo pedido tiene cliente |
 | OCUPA | PEDIDO – MESA | N:1 | todo pedido ocupa una mesa |
 | PREPARA | EMPLEADO(Chef) – PEDIDO | 1:N | parcial: puede no estar asignado |
-| INCLUYE | PEDIDO – PLATO | N:M | Cantidad, Tiempo_estimado, Hora_estimada_fin (derivado), Completado |
+| INCLUYE | PEDIDO – PLATO | N:M | Cantidad, **Precio_unitario, Costo_unitario** (copiados de OFRECE al crear el pedido), Tiempo_estimado, Hora_estimada_fin (derivado), Completado |
 | GENERA | PEDIDO – FACTURA | 1:N | un pedido puede tener N facturas |
 | DETALLA | FACTURA – PLATO | N:M | Cantidad facturada |
-| RECIBE | FEEDBACK – PLATO | M:N | todo feedback califica al menos un plato (participación total de FEEDBACK) |
+| RECIBE | FEEDBACK – PLATO | M:N | todo feedback califica al menos un plato (participación total de FEEDBACK); solo platos incluidos en el pedido evaluado |
+| EVALÚA | PEDIDO – FEEDBACK | 1:N | todo feedback evalúa un pedido **entregado** (total de FEEDBACK); cada plato del pedido se califica una sola vez |
+| ESCRIBE | CLIENTE – FEEDBACK | 1:N | cliente que da el feedback (total de FEEDBACK); debe ser el cliente del pedido |
 
 ### Reglas derivadas
-- `Monto_total = Σ (DETALLA.Cantidad × OFRECE.Precio)` del restaurante del pedido (FACTURA → PEDIDO → MESA → RESTAURANTE). Sin impuestos ni servicio.
+- `Monto_total = Σ (DETALLA.Cantidad × INCLUYE.Precio_unitario)`. `Precio_unitario` y `Costo_unitario` se copian de OFRECE (restaurante del pedido) al crear el pedido, así cambiar el menú no altera facturas ni reportes. Sin impuestos ni servicio.
+- Periodo de ocupación: los horarios de reserva los genera la API en bloques fijos de 2 horas; el cliente elige `Inicio_ocupacion` y `Fin_ocupacion = Inicio_ocupacion + 2 h`. En modalidad Ahora, `Inicio_ocupacion = Fecha_hora`.
 - `PLATO.Cantidad` (derivado) = número de ingredientes del plato (filas de CONTIENE).
-- `Hora_estimada_fin = PEDIDO.Fecha_hora + INCLUYE.Tiempo_estimado`.
-- `INCLUYE.Tiempo_estimado` (derivado) se calcula **al generar el pedido** a partir de los tiempos de preparación de los platos (nota del modelo), considerando la cantidad de ingredientes del plato y la carga de pedidos asignados al chef (enunciado).
+- `Hora_estimada_fin = PEDIDO.Inicio_ocupacion + INCLUYE.Tiempo_estimado`.
+- `INCLUYE.Tiempo_estimado` (derivado) se calcula **al generar el pedido** a partir del tiempo de preparación de **ese** plato (nota del modelo), ajustado según la cantidad de ingredientes del plato y la carga de pedidos asignados al chef (enunciado). Como al crear el pedido aún no hay chef asignado, se usa la carga del chef con menos pedidos activos del restaurante. Se **guarda** en el relacional porque no se puede recalcular después.
 - `Consecutivo` de factura es **por restaurante** (no global).
 - La suma de cantidades facturadas de un plato en un pedido nunca debe exceder lo pedido en INCLUYE.
 
@@ -94,7 +101,7 @@ Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL s
 
 - **Login**: todos los usuarios usan **correo** como usuario. Contraseñas **nunca en texto plano**: guardar hash con sal (p. ej. BCrypt/PBKDF2). No devolver hashes por el API.
 - Todo usuario (cliente o empleado) debe tener **al menos un teléfono**.
-- Provincia/Cantón/Distrito siempre **seleccionables desde lista** (catálogos PROVINCIA, CANTÓN, DISTRITO), nunca texto libre. El cantón se filtra por provincia y el distrito por cantón.
+- Provincia/Cantón/Distrito siempre **seleccionables desde lista** (catálogos PROVINCIA, CANTÓN, DISTRITO), nunca texto libre. El cantón se filtra por provincia (COMPRENDE) y el distrito por cantón (SE_DIVIDE_EN); se guarda solo el distrito.
 - **Platos predeterminados no eliminables del catálogo** (`Es_predeterminado = true`): Arroz con Pollo, Sopa de albóndigas, Gallo pinto, Casado, Olla de carne, Sopa de Mondongo. **Sí se pueden quitar del menú** de un restaurante (OFRECE) y volver a agregar (D-31). Validar en la web, en la API **y en la BD con un trigger** sobre `PLATO` (SQL Server y PostgreSQL); ver `docu/DOCU.md` §11, pendiente para el Sprint 2.
 - **Categorías por defecto** (seed): desayunos, almuerzos, cenas, ensaladas, postres, café, cerveza, vino, licor, panadería, aperitivos.
 - Mesas se gestionan siempre en el contexto de un restaurante seleccionado.
