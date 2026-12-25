@@ -35,7 +35,7 @@ Convenciones por capa:
 - **Angular, estilos y tamaño del paquete (obligatorio, D-34 y D-35):** Bootstrap se compila **parcial** desde `web/src/styles/bootstrap.scss`, solo con los componentes y utilidades que se usan. **Antes de usar una clase de Bootstrap nueva, leer `docu/DOCU.md` §10** y, si falta, agregarla en ese archivo; si no, la clase no tendrá estilo y no se verá ningún error. Toda vista nueva se carga bajo demanda (`loadComponent`). `npm run build` debe terminar sin avisos de presupuesto antes de abrir un PR.
 - **React Native:** componentes funcionales con hooks; capa de datos local (SQLite) separada de la UI; cola de sincronización para pedidos creados sin conexión.
 - **Tipos compartidos:** los DTOs del front deben reflejar los DTOs del API (mismos nombres y campos).
-- **C#/.NET:** controladores delgados, lógica en servicios, acceso a datos en repositorios o EF Core, DTOs separados de las entidades.
+- **C#/.NET:** controladores delgados, lógica en servicios, DTOs separados de las entidades. Acceso a datos combinado (D-71): esquema, restricciones, datos iniciales y triggers en **SQL a mano**; reportes y consultas complejas como **vistas SQL**; CRUD simple con **EF Core** (base de datos primero, sin migraciones automáticas); feedback con **`MongoDB.Driver`**.
 
 Diseñar la capa de datos del API para poder cambiar SQL Server → PostgreSQL sin reescribir lógica de negocio (repositorios/EF Core con proveedor intercambiable, SQL portable, evitar T-SQL específico salvo que esté aislado).
 

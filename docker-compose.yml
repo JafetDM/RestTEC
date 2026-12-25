@@ -1,0 +1,59 @@
+# Bases de datos de desarrollo de RestTEC (Sprint 2, US01).
+#
+# Uso:
+#   cp .env.example .env      # una sola vez; luego cambiar las contraseñas
+#   docker compose up -d      # levanta SQL Server y MongoDB en segundo plano
+#   docker compose ps         # estado (deben decir "healthy")
+#   docker compose down       # detiene los contenedores; los datos se conservan
+#   docker compose down -v    # detiene y BORRA los datos (volúmenes)
+#
+# La API corre fuera de Docker y se conecta por localhost.
+
+name: resttec
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    # La imagen solo existe para Intel (amd64). En Mac con Apple Silicon,
+    # Docker Desktop la emula con Rosetta.
+    platform: linux/amd64
+    container_name: resttec-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQLSERVER_SA_PASSWORD:?Falta SQLSERVER_SA_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:${SQLSERVER_PORT:-1433}:1433"
+    volumes:
+      - sqlserver-datos:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" -b -o /dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:8.0
+    container_name: resttec-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-resttec}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Falta MONGO_ROOT_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongodb-datos:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  sqlserver-datos:
+  mongodb-datos:
