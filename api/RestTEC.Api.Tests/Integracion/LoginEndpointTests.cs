@@ -168,5 +168,7 @@ public sealed class LoginRateLimitTests(ApiFactoryLimiteBajo factory) : IClassFi
         var tercera = await cliente.PostAsJsonAsync("/api/auth/login", cuerpo);
 
         Assert.Equal(HttpStatusCode.TooManyRequests, tercera.StatusCode);
+        using var json = JsonDocument.Parse(await tercera.Content.ReadAsStringAsync());
+        Assert.Equal("Hiciste demasiados intentos. Espera un minuto y vuelve a intentarlo.", json.RootElement.GetProperty("title").GetString());
     }
 }

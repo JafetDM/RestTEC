@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using RestTEC.Api.Controllers;
 using RestTEC.Api.Datos;
+using RestTEC.Api.Errores;
 using RestTEC.Api.Seguridad;
 using RestTEC.Api.Servicios;
 
@@ -25,7 +26,8 @@ builder.Services
     .AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
+// Errores: siempre ProblemDetails en español, sin detalles internos (Errores/RegistroErrores.cs).
+builder.Services.AddManejoErrores();
 
 // Seguridad
 // En desarrollo, si no se configuró una clave (user-secrets o variable Jwt__Clave), se genera una aleatoria
@@ -88,7 +90,8 @@ builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 
 var app = builder.Build();
 
-// Errores no controlados: respuesta ProblemDetails sin detalles internos.
+// Primero en la cadena: atrapa las excepciones de todo lo que sigue (ManejadorExcepciones) y da
+// cuerpo ProblemDetails a las respuestas de error que no lo traen (404, 401, 429...).
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

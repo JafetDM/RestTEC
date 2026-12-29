@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using RestTEC.Api.Errores;
 
 namespace RestTEC.Api.Datos;
 
@@ -38,6 +39,9 @@ public static class RegistroBaseDatos
             var cadena = proveedor.GetRequiredService<IOptions<CadenasConexionOptions>>().Value.RestTEC;
             o.UseSqlServer(cadena);
         });
+        // Traduce los errores del motor (dato repetido, trigger, FK...) a respuestas HTTP. También
+        // depende del motor: en el Sprint 3 se registra aquí el de PostgreSQL.
+        servicios.AddSingleton<ITraductorErroresBd, TraductorErroresSqlServer>();
 
         // MongoDB: el cliente es seguro para usarlo desde varios hilos y mantiene sus conexiones,
         // por eso se crea uno solo para toda la API (recomendación del driver).

@@ -5,8 +5,13 @@ namespace RestTEC.Api.Contratos;
 
 /// <summary>Cuerpo de <c>POST /api/auth/login</c> (web) y <c>POST /api/auth/login-cliente</c> (móvil).</summary>
 public sealed record LoginRequest(
-    [Required, EmailAddress, MaxLength(254)] string Correo,
-    [Required, MaxLength(128)] string Contrasena);
+    [Required(ErrorMessage = "Escribe tu correo.")]
+    [EmailAddress(ErrorMessage = "Escribe un correo válido.")]
+    [MaxLength(254, ErrorMessage = "El correo es demasiado largo.")]
+    string Correo,
+    [Required(ErrorMessage = "Escribe tu contraseña.")]
+    [MaxLength(128, ErrorMessage = "La contraseña es demasiado larga.")]
+    string Contrasena);
 
 /// <summary>Datos públicos del empleado autenticado. Nunca incluye la contraseña ni su hash.</summary>
 public sealed record UsuarioSesionDto(int IdEmpleado, string Nombre, string Correo, Rol Rol, int? IdRestaurante);
