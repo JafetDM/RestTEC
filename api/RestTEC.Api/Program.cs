@@ -80,6 +80,7 @@ builder.Services.AddSingleton<IReloj, RelojCostaRica>();
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICatalogoService, CatalogoService>();
 
 // Bases de datos: EF Core (BD principal), MongoDB (feedback) y health checks. Ver Datos/RegistroBaseDatos.cs.
 builder.Services.AddBaseDatos(builder.Configuration);
