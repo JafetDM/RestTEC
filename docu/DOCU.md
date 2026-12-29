@@ -81,6 +81,8 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-70 | 2026-12-24 | **Reservas por franja horaria** (reemplaza la regla fija de 2 h de D-66): `Fin_ocupacion = Inicio_ocupacion + duración de la franja` (almuerzo de 11:00 a 15:00: 75 min; cena de viernes y sábado desde las 18:00: 120 min; resto: 90 min), y **se guarda** al crear el pedido. Margen de limpieza de 15 min entre pedidos de una mesa (no se guarda; se suma al validar traslapes). El 20 % de las mesas de cada franja (redondeado hacia abajo) no se puede reservar y queda para la modalidad Ahora. Franjas, margen y porcentaje van en la configuración de la API. La confirmación al cliente muestra "Tu mesa está reservada de HH:MM a HH:MM". En el conceptual v4, `Fin_ocupacion` deja de ser derivado; en el relacional v2 es una columna. | Turnos más realistas (almuerzo corto, cena larga), tiempo para limpiar la mesa y mesas libres para clientes sin reserva o que se quedan más tiempo. `Fin_ocupacion` ya no se puede recalcular si cambian las franjas, por eso se guarda (mismo criterio que `Tiempo_estimado`). Un cliente que se queda más tiempo no se modela: lo cubren el margen y las mesas libres (problema conocido). |
 | D-71 | 2026-12-24 | **Acceso a datos combinado (Sprint 2):** el esquema, las restricciones, los datos iniciales y los triggers se escriben **en SQL a mano** (scripts en el repo, fuente de verdad); los reportes Top 10 y las consultas complejas son **vistas SQL** que la API solo lee; el CRUD simple usa **EF Core** (base de datos primero: EF Core mapea las tablas existentes, sin migraciones automáticas). El feedback usa **`MongoDB.Driver`** (EF Core no se usa con MongoDB). Reparto en Azure: Jafet US01, US02, US03, US04, US11; Mathias US05, US06, US07; Saddy US09, US10; Emanuel US08, US12, US13. | Curso de Bases de Datos: cada integrante escribe SQL real (DDL, triggers, JOIN y GROUP BY) y lo puede defender, sin gastar el sprint en CRUD repetitivo. EF Core facilita pasar a PostgreSQL en el Sprint 3 (cambiar el proveedor a Npgsql); las vistas y triggers se traducen a mano. |
 | D-72 | 2026-12-24 | **Esquema de SQL Server (US01, `db/sqlserver/`):** (1) `Rol`, `Estado` y `Modalidad` guardan los mismos códigos que la web, el móvil y la API (`DUENO`/`ADMIN`/`CHEF`; `NO_REALIZADO`/`EN_PREPARACION`/`LISTO`/`ENTREGADO`; `AHORA`/`RESERVA`), validados con `CHECK`; (2) `PLATO.Nombre` es único; (3) pueden quedar vacíos `Nombre2`, `Apellido2`, `PLATO.Descripcion`, `PEDIDO.Observaciones` y `PEDIDO.Id_chef`; (4) `CLIENTE.Cedula` solo dígitos, mínimo 9; (5) las fechas no usan la hora del servidor como valor por defecto (el contenedor está en UTC): la API envía la hora. La FK circular EMPLEADO↔RESTAURANTE se resuelve creando EMPLEADO sin su FK y agregándola con `ALTER TABLE` después de crear RESTAURANTE. Toda restricción tiene nombre (`PK_`, `FK_`, `UQ_`, `CK_`, `DF_`, `IX_`) para que la API traduzca los errores. | Un solo vocabulario en todas las capas evita traducir valores. Los predeterminados se identifican por nombre. Las restricciones con nombre permiten respuestas 409 con mensajes claros. |
+| D-73 | 2026-12-26 | **Reportes: vendido = facturado.** Los reportes Top 10 de platos más vendidos y con más ganancia cuentan lo **facturado** (DETALLA), no lo pedido (INCLUYE), con los precios y costos congelados de cada pedido (`INCLUYE.Precio_unitario` y `Costo_unitario`); el precio y el costo que muestra el reporte son el promedio ponderado de esas ventas. "Top 10 clientes con más órdenes" cuenta **pedidos** (cada pedido una vez, aunque se divida en varias facturas) y el monto gastado sale de sus facturas. Empates: se ordena por nombre (o cédula). Implementado en `db/sqlserver/04-vistas.sql` (`VW_REPORTE_*`, columna `Posicion` por restaurante); el Top 10 de feedback lo calcula la API desde MongoDB. | "Vendido" y "ganancia" son términos de dinero: un plato pedido y no cobrado no es venta. Así los ingresos del reporte cuadran con la suma de `Monto_total` de las facturas. Riesgo: sin facturas los reportes salen vacíos; los datos de prueba (`05`) traen pedidos facturados, completos y parciales. |
+| D-74 | 2026-12-28 | **Colección FEEDBACK en MongoDB (US01, `db/mongodb/`):** un documento por FEEDBACK con los nombres del modelo relacional (`Id_pedido`, `Cedula_cliente`, `Fecha_hora`, `Calificacion`, `Comentario`); `_id` es el `Id_feedback` (ObjectId). RECIBE va **dentro** del documento como el arreglo `Platos` (ids de plato), no como otra colección. MongoDB valida con `$jsonSchema` (campos obligatorios, tipos, `Calificacion` entera de 1 a 5, al menos un plato, sin repetidos, sin campos fuera del modelo) y con el índice único multiclave `UQ_FEEDBACK_Pedido_Plato` sobre `{Id_pedido, Platos}`, que impide calificar dos veces el mismo plato de un pedido. `Fecha_hora` es un `Date` de MongoDB, es decir un instante en UTC (la API lo convierte a la hora de Costa Rica). No se copia el restaurante en el documento: para el Top 10 de un restaurante, la API obtiene de SQL Server los pedidos de ese restaurante y filtra con `$in` (consulta de referencia en `db/mongodb/pruebas/pruebas-feedback.js`). | RECIBE son pocos platos que siempre se leen con su feedback: embeberlos es el diseño natural de MongoDB y evita un join. El índice multiclave hace cumplir en la BD la regla "cada plato una sola vez" aunque haya varios feedback del mismo pedido. Lo que cruza bases de datos (pedido ENTREGADO, cliente del pedido, platos en INCLUYE) lo valida la API. US10 y US08 parten de esta forma; si se cambia, actualizar los scripts y las pruebas. |
 
 ## 2. Entorno de desarrollo
 
@@ -98,9 +100,9 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 |---|---|---|
 | Web (Angular) | `web/` | US03 (AB#61) completa. US04 (AB#66) completa: lista de restaurantes, formulario crear/editar con ubicaciones en cascada y vista de mesas por restaurante. US05 (AB#71) completa: lista de empleados, formulario crear/editar y vista de asignación a restaurantes. US06 (AB#76) completa: lista de platos, formulario y menú, con datos de prueba. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US08 (AB#86) completa: pedidos de la cocina agrupados por chef, tomar pedido, control de tiempos por plato y datos de prueba. US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 329 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
 | API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 31 pruebas en `api/RestTEC.Api.Tests`. También sirve la web compilada para publicar ambas en un solo sitio de IIS (D-68). Sin BD todavía. |
-| BD SQL Server | — | No iniciado |
+| BD SQL Server | `db/sqlserver/` | US01 (AB#116) completa: 23 tablas con restricciones con nombre, catálogos de ubicación oficiales, 10 triggers, 8 vistas (derivados y 3 reportes Top 10) y datos de prueba con fechas relativas. Pruebas en `db/sqlserver/pruebas/` (todas OK). Se administra con `node scripts/bd.mjs` (§5). |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
-| MongoDB (feedback) | — | No iniciado |
+| MongoDB (feedback) | `db/mongodb/` | US01 (AB#116): colección `FEEDBACK` con validador e índice único (D-74) y 40 feedback de prueba coherentes con los pedidos de SQL Server. Pruebas en `db/mongodb/pruebas/` (todas OK). Falta la API (US10) y el reporte desde la API (US08). |
 | Móvil (React Native) | `mobile/` | US09 (AB#92–AB#95) implementada y probada con datos ficticios en Expo Go. US10 (AB#97–AB#100) implementada y probada con datos ficticios en el emulador. US11 (AB#102–AB#105) implementada y probada con datos ficticios en el emulador. APK nativa pendiente. |
 
 ## 4. Seguimiento de User Stories
@@ -296,6 +298,41 @@ El proyecto se inicia desde `mobile/` con `npm run android`. La guía local est�
 - **Pruebas:** `reportes.utils.spec.ts`, `reportes.datos-prueba.spec.ts`, `reportes-api.spec.ts`, `generador-pdf.service.spec.ts` y `vista-reportes.spec.ts` (28 pruebas).
 
 ## 5. Cómo ejecutar
+
+### Base de datos (Sprint 2, US01)
+
+SQL Server y MongoDB corren en Docker (`docker-compose.yml`). Requisito: Docker Desktop (Mac y Windows) o Docker Engine con el plugin `compose` (Linux).
+
+```bash
+cp .env.example .env              # una sola vez; poner contraseñas propias (no se sube al repo)
+docker compose up -d              # levanta SQL Server y MongoDB; esperar a que digan "healthy"
+node scripts/bd.mjs reiniciar     # borra y crea RestTEC en SQL Server (00 a 05) y en MongoDB (01 y 02)
+node scripts/bd.mjs probar        # pruebas de triggers, vistas y feedback
+node scripts/bd.mjs sql "SELECT * FROM VW_PLATO"   # consulta rápida
+docker compose stop               # al terminar, para liberar memoria (los datos se conservan)
+```
+
+Los usuarios de prueba (`dueno@`, `admin@`, `chef@resttec.test`, `cliente@resttec.test`, etc.) usan la misma contraseña que se configuró en `api/RestTEC.Api/appsettings.Development.json` (§7): `bd.mjs` toma de ahí el hash, o de la variable de entorno `HASH_PRUEBA`, y nunca lo muestra.
+
+| Script (`db/sqlserver/`) | Contenido |
+|---|---|
+| `00-crear-bd.sql` | Borra y crea la BD (solo desarrollo). |
+| `01-esquema.sql` | 23 tablas con PK, FK, UNIQUE y CHECK con nombre (D-72). |
+| `02-datos-iniciales.sql` | Provincias, cantones y distritos oficiales (DTA 2025), categorías, ingredientes, platos predeterminados y el Dueño. |
+| `03-triggers.sql` | 10 triggers de reglas de negocio (§11). |
+| `04-vistas.sql` | Atributos derivados y reportes Top 10 (D-73). |
+| `05-datos-prueba.sql` | 4 restaurantes, empleados, clientes, 47 pedidos con facturas; fechas relativas a la hora de ejecución. |
+| `pruebas/` | Pruebas de triggers y vistas; dejan la BD como estaba. |
+
+| Script (`db/mongodb/`) | Contenido |
+|---|---|
+| `01-coleccion-feedback.js` | Borra y crea la base RestTEC de MongoDB: colección `FEEDBACK` con validador `$jsonSchema` e índices (D-74). |
+| `02-datos-prueba.js` | 40 feedback de pedidos entregados de `05-datos-prueba.sql`; en Cartago Centro se califican 11 platos para que el Top 10 recorte. |
+| `pruebas/pruebas-feedback.js` | Intenta romper el validador y el índice único, revisa cada feedback contra los pedidos de SQL Server y calcula el Top 10 de referencia. |
+
+`--sin-datos-prueba` omite `05-datos-prueba.sql` y `02-datos-prueba.js`.
+
+### API y web
 
 Primero la API (terminal 1), luego la web (terminal 2):
 
@@ -533,9 +570,27 @@ El resto del paquete inicial (`main.js`, 272 kB) es el propio Angular y su route
 - **Solo subir el límite del presupuesto:** esconde el problema y el aviso deja de servir.
 - **PurgeCSS u otra herramienta que borra CSS sin usar automáticamente:** con clases dinámicas (`[class.alert-success]`) puede borrar estilos que sí se usan y romper vistas sin avisar.
 
-## 11. Reglas que la BD debe reforzar con triggers (pendiente, Sprint 2)
+## 11. Reglas que la BD refuerza con triggers (SQL Server listo; PostgreSQL en el Sprint 3)
 
-La web y las APIs de prueba ya validan estas reglas, pero la regla de `AGENTS.md` exige validarlas también **en la BD**. Se deben implementar al crear los scripts de SQL Server y repetir en PostgreSQL (Sprint 3).
+La web y las APIs de prueba ya validan estas reglas, pero la regla de `AGENTS.md` exige validarlas también **en la BD**. **Implementadas en SQL Server (US01, 2026-12-25)** en `db/sqlserver/03-triggers.sql`: 10 triggers `AFTER` que lanzan `THROW` con códigos propios, y la API los traduce a **409 Conflict**:
+
+| Código | Regla |
+|---|---|
+| 50001 | Plato predeterminado: no se elimina del catálogo. |
+| 50002 | Plato predeterminado: no cambia de nombre ni de marca; no se crean predeterminados nuevos. |
+| 50003 | Un restaurante por distrito (se revisa en `RESTAURANTE` y al cambiar el distrito de una `UBICACION`). |
+| 50004 | El gerente es ADMIN y trabaja en ese restaurante (se acepta `Id_restaurante` vacío mientras se crea el restaurante). |
+| 50005 | El chef es CHEF y trabaja en el restaurante del pedido; un chef con pedidos sin entregar no cambia de rol ni de restaurante. |
+| 50006 | Comensales ≤ capacidad de la mesa. |
+| 50007 | Sin traslape en una mesa, con 15 min de limpieza (fijo en el trigger: si cambia en la API, cambiarlo también aquí). |
+| 50008 | Σ capacidad de mesas ≤ capacidad del restaurante (al tocar mesas o la capacidad del restaurante). |
+| 50009 | Solo se facturan platos del pedido y nunca más de lo pedido; la cantidad pedida no baja de lo facturado. |
+| 50010 | Consecutivo de factura único por restaurante (la API calcula MAX + 1 en una transacción). |
+| 50011 | `Precio_unitario` y `Costo_unitario` de INCLUYE no se modifican. |
+
+Pruebas: `db/sqlserver/pruebas/pruebas-triggers.sql` intenta romper cada regla (29 casos, todos OK). **EF Core:** las tablas con triggers se declaran con `.HasTrigger(...)`; si no, EF Core usa `OUTPUT` en el `INSERT` y SQL Server lo rechaza.
+
+Las tablas siguientes son el diseño original de estas reglas.
 
 | Regla | Tabla | Trigger | Comportamiento esperado |
 |---|---|---|---|
@@ -547,9 +602,9 @@ Notas:
 - El trigger de SQL Server debe procesar todas las filas de `deleted` (los `DELETE` pueden afectar varias filas a la vez), no solo una.
 - Agregar una prueba de integración en la API: `DELETE` de un predeterminado → 409 y el plato sigue existiendo; quitarlo del menú → 204/200.
 
-### Triggers pendientes por restricciones del modelo (D-66)
+### Triggers por restricciones del modelo (D-66)
 
-Se implementan más adelante, junto con los scripts de la BD:
+Implementados en `03-triggers.sql` (ver la tabla de códigos de arriba):
 
 | Regla | Tabla | Trigger sugerido |
 |---|---|---|
@@ -560,4 +615,30 @@ Se implementan más adelante, junto con los scripts de la BD:
 | Cantidad facturada ≤ cantidad pedida | `DETALLA` | Al insertar: Σ `DETALLA.Cantidad` del plato en el pedido ≤ `INCLUYE.Cantidad`. |
 | Capacidad de mesas ≤ capacidad del restaurante | `MESA`, `RESTAURANTE` | Al insertar o actualizar una mesa, o al bajar la capacidad del restaurante: Σ `MESA.Capacidad` ≤ `RESTAURANTE.Capacidad`. |
 | Precio y costo congelados | `INCLUYE` | Al actualizar: rechazar cambios en `Precio_unitario` y `Costo_unitario`. |
+
+## 12. Portabilidad a PostgreSQL (Sprint 3)
+
+Los scripts de `db/sqlserver/` usan SQL estándar donde se puede (PK, FK, UNIQUE, CHECK, JOIN, GROUP BY, `COALESCE`, `ROW_NUMBER`/`RANK`, vistas) y lo propio de T-SQL queda en lugares conocidos. Al escribir `db/postgresql/` hay que traducir esto:
+
+| T-SQL (SQL Server) | Dónde | PostgreSQL |
+|---|---|---|
+| `IDENTITY(1,1)` | `01` | `GENERATED BY DEFAULT AS IDENTITY` |
+| `SET IDENTITY_INSERT … ON` (ids fijos en los datos) | `02`, `05` | Con `BY DEFAULT` se insertan ids explícitos sin más; al final, `SELECT setval(pg_get_serial_sequence('TABLA','Id'), MAX(Id))` en cada tabla. |
+| `NVARCHAR` y literales `N'…'` | `01`, `02`, `05` | `VARCHAR`/`TEXT` (la BD ya es UTF-8) y literales sin `N`. |
+| `DATETIME2(0)`, `BIT` | `01`, `04` | `TIMESTAMP(0)`, `BOOLEAN` (y `1`/`0` pasan a `TRUE`/`FALSE`). |
+| Intercalación `Modern_Spanish_CI_AS` (correo único sin distinguir mayúsculas) | `00` | Índice único sobre `LOWER(Correo)` (o el tipo `citext`). |
+| `CHECK (Telefono NOT LIKE '%[^0-9 +-]%' AND LEN(…) >= 8)` | `01` | `CHECK (Telefono ~ '^[0-9 +-]+$' AND char_length(Telefono) >= 8)` |
+| `GO`, `USE`, `SET NOCOUNT/XACT_ABORT`, `BEGIN TRANSACTION` | todos | Se quitan; `BEGIN; … COMMIT;` y `psql -v ON_ERROR_STOP=1`. |
+| `ALTER DATABASE … SINGLE_USER` + `DROP DATABASE` | `00` | `DROP DATABASE IF EXISTS RestTEC WITH (FORCE);` |
+| Variable de sqlcmd `$(HASH_PRUEBA)` | `02`, `05` | Variable de psql `:'HASH_PRUEBA'` (`psql -v HASH_PRUEBA=…`). |
+| `DECLARE @ahora …` | `05` | Una CTE o un bloque `DO $$ … $$`; o una tabla temporal con la hora. |
+| `SYSDATETIMEOFFSET() AT TIME ZONE 'Central America Standard Time'` | `04`, `05` | `now() AT TIME ZONE 'America/Costa_Rica'` |
+| `DATEADD(MINUTE, n, f)`, `DATEDIFF(…)` | `03`, `05` | `f + n * INTERVAL '1 minute'`, `EXTRACT(EPOCH FROM (b - a)) / 60` |
+| `STRING_AGG(x, ', ') WITHIN GROUP (ORDER BY x)` | `04` | `STRING_AGG(x, ', ' ORDER BY x)` |
+| `CREATE OR ALTER VIEW` | `04` | `CREATE OR REPLACE VIEW` |
+| Trigger `AFTER … ` con tablas `inserted`/`deleted` | `03` | `CREATE FUNCTION … RETURNS trigger` + `CREATE TRIGGER … AFTER … FOR EACH STATEMENT REFERENCING NEW TABLE AS inserted OLD TABLE AS deleted`: las consultas del trigger se conservan casi iguales. |
+| `UPDATE(columna)` dentro del trigger | `03` | `AFTER UPDATE OF columna` en la definición del trigger, o comparar `NEW`/`OLD` con `IS DISTINCT FROM`. |
+| `THROW 50001, 'mensaje', 1` | `03` | `RAISE EXCEPTION 'mensaje' USING ERRCODE = 'P0001', HINT = '50001'`. La API debe leer el código desde `HINT` (o un SQLSTATE propio) en lugar de `SqlException.Number`: aislar esa traducción en una sola clase. |
+
+MongoDB (`db/mongodb/`) no cambia en el Sprint 3.
 
