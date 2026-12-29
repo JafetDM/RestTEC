@@ -62,6 +62,24 @@ public sealed class LoginEndpointTests(ApiFactory factory) : IClassFixture<ApiFa
         Assert.Equal("El correo o la contraseña no coinciden.", json.RootElement.GetProperty("title").GetString());
     }
 
+    [Fact]
+    public async Task Cliente_con_contrasena_correcta_recibe_403_y_no_un_token()
+    {
+        var respuesta = await _cliente.PostAsJsonAsync(Ruta, new { correo = ApiFactory.CorreoCliente, contrasena = ApiFactory.Contrasena });
+        var cuerpo = await respuesta.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+        Assert.DoesNotContain("token", cuerpo, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Cliente_con_contrasena_incorrecta_recibe_401_como_cualquiera()
+    {
+        // Si diera 403, revelaría que el correo es de un cliente sin conocer la contraseña.
+        var respuesta = await _cliente.PostAsJsonAsync(Ruta, new { correo = ApiFactory.CorreoCliente, contrasena = "incorrecta" });
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+    }
+
     [Theory]
     [InlineData("", "")]
     [InlineData("dueno@resttec.test", "")]
@@ -77,6 +95,61 @@ public sealed class LoginEndpointTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task Cuerpo_ausente_devuelve_400_y_no_500()
     {
         var respuesta = await _cliente.PostAsync(Ruta, new StringContent("", System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+    }
+}
+
+/// <summary>Pruebas de punta a punta de POST /api/auth/login-cliente (app móvil).</summary>
+public sealed class LoginClienteEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private const string Ruta = "/api/auth/login-cliente";
+    private readonly HttpClient _cliente = factory.CreateClient();
+
+    [Fact]
+    public async Task Cliente_valido_recibe_token_con_su_cedula_y_rol_CLIENTE()
+    {
+        var respuesta = await _cliente.PostAsJsonAsync(Ruta, new { correo = "  Cliente@RestTEC.test ", contrasena = ApiFactory.Contrasena });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var cuerpo = await respuesta.Content.ReadAsStringAsync();
+        using var json = JsonDocument.Parse(cuerpo);
+        var cliente = json.RootElement.GetProperty("cliente");
+        Assert.Equal(ApiFactory.CedulaCliente, cliente.GetProperty("cedula").GetString());
+        Assert.Equal(ApiFactory.CorreoCliente, cliente.GetProperty("correo").GetString());
+        Assert.Equal("Ana María Mora Solís", cliente.GetProperty("nombre").GetString());
+
+        var token = new JsonWebToken(json.RootElement.GetProperty("token").GetString());
+        Assert.Equal(ApiFactory.CedulaCliente, token.Subject);
+        Assert.Equal("CLIENTE", token.GetClaim("http://schemas.microsoft.com/ws/2008/06/identity/claims/role").Value);
+        Assert.False(token.TryGetClaim("id_restaurante", out _));
+        Assert.DoesNotContain("PBKDF2", cuerpo);
+    }
+
+    [Theory]
+    [MemberData(nameof(LoginEndpointTests.UsuariosPorRol), MemberType = typeof(LoginEndpointTests))]
+    public async Task Empleado_con_contrasena_correcta_recibe_403(string correo, string _)
+    {
+        var respuesta = await _cliente.PostAsJsonAsync(Ruta, new { correo, contrasena = ApiFactory.Contrasena });
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("cliente@resttec.test", "incorrecta")]
+    [InlineData("chef@resttec.test", "incorrecta")]
+    [InlineData("nadie@resttec.test", "Prueba-123")]
+    public async Task Credenciales_invalidas_devuelven_401_con_el_mismo_mensaje(string correo, string contrasena)
+    {
+        var respuesta = await _cliente.PostAsJsonAsync(Ruta, new { correo, contrasena });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+        using var json = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal("El correo o la contraseña no coinciden.", json.RootElement.GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Correo_invalido_devuelve_400()
+    {
+        var respuesta = await _cliente.PostAsJsonAsync(Ruta, new { correo = "no-es-un-correo", contrasena = "x" });
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
 }

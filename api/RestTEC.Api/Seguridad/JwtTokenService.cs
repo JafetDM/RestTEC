@@ -7,16 +7,20 @@ using RestTEC.Api.Dominio;
 
 namespace RestTEC.Api.Seguridad;
 
-/// <summary>Emite JWT firmados con HMAC-SHA256 que incluyen id, correo, nombre, rol y restaurante del empleado.</summary>
+/// <summary>
+/// Emite JWT firmados con HMAC-SHA256. El servidor identifica al usuario solo con estos datos firmados
+/// (<c>sub</c>, rol y restaurante), nunca con ids que envíe la web o el móvil (AGENTS.md §6).
+/// </summary>
 public sealed class JwtTokenService(IOptions<JwtOptions> opciones, TimeProvider reloj) : ITokenService
 {
+    /// <summary>Nombre del claim con el restaurante del empleado (ADMIN y CHEF).</summary>
+    public const string ClaimRestaurante = "id_restaurante";
+
     private readonly JwtOptions _opciones = opciones.Value;
 
+    /// <inheritdoc />
     public (string Token, DateTimeOffset Expira) Emitir(Empleado empleado)
     {
-        var ahora = reloj.GetUtcNow();
-        var expira = ahora.AddMinutes(_opciones.MinutosExpiracion);
-
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, empleado.IdEmpleado.ToString()),
@@ -26,8 +30,25 @@ public sealed class JwtTokenService(IOptions<JwtOptions> opciones, TimeProvider 
         };
         if (empleado.IdRestaurante is { } idRestaurante)
         {
-            claims.Add(new Claim("id_restaurante", idRestaurante.ToString()));
+            claims.Add(new Claim(ClaimRestaurante, idRestaurante.ToString()));
         }
+        return Crear(claims);
+    }
+
+    /// <inheritdoc />
+    public (string Token, DateTimeOffset Expira) Emitir(Cliente cliente) => Crear(
+    [
+        new(JwtRegisteredClaimNames.Sub, cliente.Cedula),
+        new(JwtRegisteredClaimNames.Email, cliente.Correo),
+        new(JwtRegisteredClaimNames.Name, cliente.Nombre),
+        new(ClaimTypes.Role, Roles.Cliente),
+    ]);
+
+    /// <summary>Firma el token con los claims dados y la expiración configurada.</summary>
+    private (string Token, DateTimeOffset Expira) Crear(List<Claim> claims)
+    {
+        var ahora = reloj.GetUtcNow();
+        var expira = ahora.AddMinutes(_opciones.MinutosExpiracion);
 
         var descriptor = new SecurityTokenDescriptor
         {

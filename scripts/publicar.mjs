@@ -12,7 +12,8 @@
  *
  * Cada carpeta incluye:
  *   - wwwroot/: la web compilada; la API la sirve en "/" y responde en "/api".
- *   - appsettings.Production.json: clave JWT aleatoria y usuarios de prueba (solo hashes).
+ *   - appsettings.Production.json: clave JWT aleatoria y las cadenas de conexión a SQL Server y
+ *     MongoDB (D-75). Los usuarios están en la BD (US02).
  *     Se genera a partir de api/RestTEC.Api/appsettings.Development.json (archivo local, ignorado
  *     por git). Nunca se sube al repositorio.
  *   - Ejecutables: el programa autocontenido (no necesita .NET instalado) y "Iniciar RestTEC",
@@ -61,15 +62,23 @@ for (const p of plataformas) {
   if (!PLATAFORMAS.includes(p)) fallar(`plataforma desconocida "${p}". Opciones: ${PLATAFORMAS.join(', ')}.`);
 }
 
-// 1. Usuarios de prueba: se toman de la configuración local (solo hashes PBKDF2).
+// 1. Cadenas de conexión: se toman de la configuración local.
 if (!existsSync(configLocal)) {
   fallar(`falta ${configLocal}. Créalo a partir de appsettings.Development.example.json (ver docu/DOCU.md §7).`);
 }
-const usuarios = JSON.parse(readFileSync(configLocal, 'utf8')).UsuariosPrueba ?? [];
-if (usuarios.length === 0 || usuarios.some((u) => !String(u.ContrasenaHash).startsWith('PBKDF2-SHA256$'))) {
-  fallar('appsettings.Development.json no tiene usuarios de prueba con su hash PBKDF2 (ver docu/DOCU.md §7).');
+const local = JSON.parse(readFileSync(configLocal, 'utf8'));
+// Sin las dos cadenas la API publicada no arranca (D-75): mejor avisar aquí que con un error 500.30 en IIS.
+const cadenas = local.ConnectionStrings ?? {};
+for (const nombre of ['RestTEC', 'MongoDB']) {
+  if (!cadenas[nombre] || cadenas[nombre].includes('REEMPLAZAR')) {
+    fallar(`appsettings.Development.json no tiene ConnectionStrings:${nombre} (ver docu/DOCU.md §7).`);
+  }
 }
-const produccion = `${JSON.stringify({ Jwt: { Clave: randomBytes(48).toString('base64') }, UsuariosPrueba: usuarios }, null, 2)}\n`;
+const produccion = `${JSON.stringify(
+  { Jwt: { Clave: randomBytes(48).toString('base64') }, ConnectionStrings: cadenas },
+  null,
+  2,
+)}\n`;
 
 // 2. Web: build de producción.
 ejecutar('npm ci', web);

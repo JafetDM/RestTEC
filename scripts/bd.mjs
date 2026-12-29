@@ -13,8 +13,9 @@
  * Contraseña de los usuarios de prueba: los scripts 02 y 05 reciben el hash en la variable
  * HASH_PRUEBA. Se busca, en este orden:
  *   1. La variable de entorno HASH_PRUEBA.
- *   2. El primer ContrasenaHash de api/RestTEC.Api/appsettings.Development.json (archivo local,
- *      ignorado por git): así la BD usa la misma contraseña que ya configuraste para la API.
+ *   2. HASH_PRUEBA en el archivo .env de la raíz (local, ignorado por git), entre comillas simples.
+ *   3. El primer ContrasenaHash de "UsuariosPrueba" en api/RestTEC.Api/appsettings.Development.json
+ *      (configuración anterior a US02; se acepta para no obligar a migrar de inmediato).
  * El hash nunca se muestra en pantalla.
  *
  * Por qué Node y no un script de bash o PowerShell: corre igual en los tres sistemas, y los
@@ -30,6 +31,7 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const carpetaSql = join(raiz, 'db', 'sqlserver');
 const carpetaMongo = join(raiz, 'db', 'mongodb');
 const configApi = join(raiz, 'api', 'RestTEC.Api', 'appsettings.Development.json');
+const archivoEnv = join(raiz, '.env');
 const CONTENEDOR = 'resttec-sqlserver';
 const DESTINO = '/tmp/resttec-sql';
 const CONTENEDOR_MONGO = 'resttec-mongodb';
@@ -89,11 +91,27 @@ function verificarContenedor(contenedor = CONTENEDOR) {
   }
 }
 
+/** Lee una variable del archivo .env (formato NOMBRE=valor, con o sin comillas). */
+function leerDeEnv(nombre) {
+  if (!existsSync(archivoEnv)) return undefined;
+  for (const linea of readFileSync(archivoEnv, 'utf8').split(/\r?\n/)) {
+    const m = linea.match(new RegExp(`^\\s*${nombre}\\s*=\\s*(.*)$`));
+    if (m) return m[1].trim().replace(/^(['"])(.*)\1$/, '$2') || undefined;
+  }
+  return undefined;
+}
+
 /** Busca el hash de los usuarios de prueba (ver el comentario del inicio). */
 function obtenerHash() {
+  const esHash = (h) => typeof h === 'string' && h.startsWith('PBKDF2-SHA256$');
   if (process.env.HASH_PRUEBA) {
     console.log('Contraseña de prueba: variable de entorno HASH_PRUEBA.');
     return process.env.HASH_PRUEBA;
+  }
+  const enEnv = leerDeEnv('HASH_PRUEBA');
+  if (esHash(enEnv)) {
+    console.log('Contraseña de prueba: HASH_PRUEBA del archivo .env.');
+    return enEnv;
   }
   if (existsSync(configApi)) {
     let config;
@@ -102,17 +120,16 @@ function obtenerHash() {
     } catch {
       fallar(`${configApi} no es un JSON válido.`);
     }
-    const hash = config.UsuariosPrueba?.find((u) => u.ContrasenaHash?.startsWith('PBKDF2-SHA256$'))?.ContrasenaHash;
+    const hash = config.UsuariosPrueba?.find((u) => esHash(u.ContrasenaHash))?.ContrasenaHash;
     if (hash) {
-      console.log('Contraseña de prueba: la misma de api/RestTEC.Api/appsettings.Development.json.');
+      console.log('Contraseña de prueba: UsuariosPrueba de appsettings.Development.json (configuración anterior; pásala a .env).');
       return hash;
     }
   }
   fallar(
-    'No hay hash para la contraseña de los usuarios de prueba.\n' +
-      '  Opción 1: configura api/RestTEC.Api/appsettings.Development.json (docu/DOCU.md §7).\n' +
-      '  Opción 2: genera uno y pásalo en la variable HASH_PRUEBA:\n' +
-      '            cd api/RestTEC.Api && dotnet run --no-launch-profile -- hash "TuContraseña"',
+    'No hay hash para la contraseña de los usuarios de prueba (docu/DOCU.md §7).\n' +
+      '  1. Genera el hash:  cd api/RestTEC.Api && dotnet run --no-launch-profile -- hash "TuContraseña"\n' +
+      "  2. Agrégalo al .env de la raíz, entre comillas simples:  HASH_PRUEBA='PBKDF2-SHA256$...'",
   );
 }
 
@@ -126,14 +143,16 @@ function copiarScripts(carpeta = carpetaSql, contenedor = CONTENEDOR, destino = 
 
 /**
  * Ejecuta sqlcmd dentro del contenedor.
- * La contraseña de sa y el hash viajan como variables de entorno y las expande el bash del
- * contenedor: no aparecen en el comando ni en la salida.
+ * La contraseña de sa y el hash viajan como variables de entorno: no aparecen en el comando ni en
+ * la salida. El hash NO se pasa con "-v HASH_PRUEBA=...": sqlcmd corta el valor de -v en el primer
+ * '=' y el hash trae '=' (relleno base64 de la sal), así que se guardaba recortado y nadie podía
+ * iniciar sesión. sqlcmd también toma las variables de entorno como variables de script, así que
+ * $(HASH_PRUEBA) en 02 y 05 recibe el valor completo.
  *   -b: detenerse ante el primer error   -I: QUOTED_IDENTIFIER ON   -f 65001: UTF-8 (tildes)
  *   -C: confiar en el certificado del servidor (desarrollo local)
  */
 function sqlcmd(argumentosSql, hash = '') {
-  const variable = hash ? '-v HASH_PRUEBA="$HASH_PRUEBA" ' : '';
-  const comando = `${SQLCMD} -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -I -W -f 65001 ${variable}${argumentosSql}`;
+  const comando = `${SQLCMD} -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -b -I -W -f 65001 ${argumentosSql}`;
   const r = ejecutar('docker', ['exec', '-e', `HASH_PRUEBA=${hash}`, CONTENEDOR, 'bash', '-c', comando]);
   // "Changed database context" lo imprime cada USE; no aporta nada.
   const salida = `${r.stdout}${r.stderr}`

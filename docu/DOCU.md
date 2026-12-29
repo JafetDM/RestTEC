@@ -26,7 +26,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-15 | 2026-12-18 | Contrato provisional de login (ver sección 6). La web depende de la abstracción `AuthApi`; `HttpAuthApi` es la implementación real. | Permite avanzar el front sin la API y sustituir la implementación en pruebas. |
 | D-16 | 2026-12-18 | Identidad visual: paleta "cocina tica" (culantro `#1E4D3B`, culantro oscuro `#143528`, maduro `#F2B33D`, chile `#B93A2E`, papel `#FFFFFF`, fondo `#E8EEEA`, tinta `#1A2420`) y tipografía **Bricolage Grotesque** autoalojada (`@fontsource-variable`). El formulario de login tiene forma de comanda de cocina. | Identidad propia del dominio (restaurantes en Costa Rica). La fuente se instala localmente porque en el Sprint 2 la app corre en red local sin depender de internet. |
 | D-17 | 2026-12-18 | Los tokens de diseño se definen como variables CSS (`--rt-*`) en `src/styles.scss` y se mapean a las variables `--bs-*` de Bootstrap. | Un solo lugar para cambiar colores y fuente en toda la web. |
-| D-18 | 2026-12-18 | Mientras no hay BD, la API usa **un único usuario de prueba** definido en `appsettings.Development.json` (sección `UsuariosPrueba`) detrás de `IEmpleadoRepository` (implementación `EmpleadoRepositoryEnMemoria`). | Permite probar el login real sin BD. Migrar a SQL Server = nueva implementación del repositorio + cambiar una línea en `Program.cs` (ver sección 7). |
+| D-18 | 2026-12-18 | Mientras no hay BD, la API usa **un único usuario de prueba** definido en `appsettings.Development.json` (sección `UsuariosPrueba`) detrás de `IEmpleadoRepository` (implementación `EmpleadoRepositoryEnMemoria`). **Reemplazada por D-77 (US02):** los usuarios están en la BD. | Permite probar el login real sin BD. Migrar a SQL Server = nueva implementación del repositorio + cambiar una línea en `Program.cs` (ver sección 7). |
 | D-19 | 2026-12-18 | Contraseñas guardadas como hash **PBKDF2-HMAC-SHA256, 600 000 iteraciones, sal aleatoria de 16 bytes**, formato `PBKDF2-SHA256$iteraciones$sal$hash`; verificación en tiempo constante. | Requisito del enunciado (pwd encriptado). Recomendación OWASP. El formato es autodescriptivo y se copia tal cual a la columna `ContrasenaHash` de la BD. |
 | D-20 | 2026-12-18 | La API emite un **JWT** (HMAC-SHA256, 8 h) con id, correo, nombre, rol y restaurante. La web lo guarda en `sessionStorage` y lo envía con un interceptor. | Las vistas futuras usarán `[Authorize(Roles = ...)]` en la API. `sessionStorage` se borra al cerrar la pestaña. |
 | D-21 | 2026-12-18 | La clave de firma JWT **no está en el repo**: en desarrollo se genera aleatoria al arrancar; en producción es obligatoria vía variable de entorno `Jwt__Clave`. | Regla de `AGENTS.md`: secretos fuera del repositorio. |
@@ -83,6 +83,9 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | D-72 | 2026-12-24 | **Esquema de SQL Server (US01, `db/sqlserver/`):** (1) `Rol`, `Estado` y `Modalidad` guardan los mismos códigos que la web, el móvil y la API (`DUENO`/`ADMIN`/`CHEF`; `NO_REALIZADO`/`EN_PREPARACION`/`LISTO`/`ENTREGADO`; `AHORA`/`RESERVA`), validados con `CHECK`; (2) `PLATO.Nombre` es único; (3) pueden quedar vacíos `Nombre2`, `Apellido2`, `PLATO.Descripcion`, `PEDIDO.Observaciones` y `PEDIDO.Id_chef`; (4) `CLIENTE.Cedula` solo dígitos, mínimo 9; (5) las fechas no usan la hora del servidor como valor por defecto (el contenedor está en UTC): la API envía la hora. La FK circular EMPLEADO↔RESTAURANTE se resuelve creando EMPLEADO sin su FK y agregándola con `ALTER TABLE` después de crear RESTAURANTE. Toda restricción tiene nombre (`PK_`, `FK_`, `UQ_`, `CK_`, `DF_`, `IX_`) para que la API traduzca los errores. | Un solo vocabulario en todas las capas evita traducir valores. Los predeterminados se identifican por nombre. Las restricciones con nombre permiten respuestas 409 con mensajes claros. |
 | D-73 | 2026-12-26 | **Reportes: vendido = facturado.** Los reportes Top 10 de platos más vendidos y con más ganancia cuentan lo **facturado** (DETALLA), no lo pedido (INCLUYE), con los precios y costos congelados de cada pedido (`INCLUYE.Precio_unitario` y `Costo_unitario`); el precio y el costo que muestra el reporte son el promedio ponderado de esas ventas. "Top 10 clientes con más órdenes" cuenta **pedidos** (cada pedido una vez, aunque se divida en varias facturas) y el monto gastado sale de sus facturas. Empates: se ordena por nombre (o cédula). Implementado en `db/sqlserver/04-vistas.sql` (`VW_REPORTE_*`, columna `Posicion` por restaurante); el Top 10 de feedback lo calcula la API desde MongoDB. | "Vendido" y "ganancia" son términos de dinero: un plato pedido y no cobrado no es venta. Así los ingresos del reporte cuadran con la suma de `Monto_total` de las facturas. Riesgo: sin facturas los reportes salen vacíos; los datos de prueba (`05`) traen pedidos facturados, completos y parciales. |
 | D-74 | 2026-12-28 | **Colección FEEDBACK en MongoDB (US01, `db/mongodb/`):** un documento por FEEDBACK con los nombres del modelo relacional (`Id_pedido`, `Cedula_cliente`, `Fecha_hora`, `Calificacion`, `Comentario`); `_id` es el `Id_feedback` (ObjectId). RECIBE va **dentro** del documento como el arreglo `Platos` (ids de plato), no como otra colección. MongoDB valida con `$jsonSchema` (campos obligatorios, tipos, `Calificacion` entera de 1 a 5, al menos un plato, sin repetidos, sin campos fuera del modelo) y con el índice único multiclave `UQ_FEEDBACK_Pedido_Plato` sobre `{Id_pedido, Platos}`, que impide calificar dos veces el mismo plato de un pedido. `Fecha_hora` es un `Date` de MongoDB, es decir un instante en UTC (la API lo convierte a la hora de Costa Rica). No se copia el restaurante en el documento: para el Top 10 de un restaurante, la API obtiene de SQL Server los pedidos de ese restaurante y filtra con `$in` (consulta de referencia en `db/mongodb/pruebas/pruebas-feedback.js`). | RECIBE son pocos platos que siempre se leen con su feedback: embeberlos es el diseño natural de MongoDB y evita un join. El índice multiclave hace cumplir en la BD la regla "cada plato una sola vez" aunque haya varios feedback del mismo pedido. Lo que cruza bases de datos (pedido ENTREGADO, cliente del pedido, platos en INCLUYE) lo valida la API. US10 y US08 parten de esta forma; si se cambia, actualizar los scripts y las pruebas. |
+| D-75 | 2026-12-28 | **Conexión de la API a las BD (US02, AB#122):** `Datos/RegistroBaseDatos.cs` registra todo el acceso a datos en un solo lugar: `RestTecDbContext` (EF Core, sin migraciones; las entidades se escriben a mano y se agregan por User Story), un único `IMongoClient` para toda la API y la ruta pública **`GET /api/salud`** (200 o 503 con el estado de `principal` y `mongodb`, sin detalles internos). Las cadenas van en la sección estándar `ConnectionStrings` (`RestTEC` y `MongoDB`); si falta alguna, la API **no arranca** y dice cuál. `BaseDatos:Proveedor` elige el motor (hoy solo `SqlServer`). Paquetes en la rama 10.0 (EF Core 11 exige .NET 11). No se activa `EnableRetryOnFailure` de EF Core. | Un solo lugar conoce el motor: en el Sprint 3 se agrega `UseNpgsql` ahí y el resto de la API no cambia. `/api/salud` permite revisar en segundos una instalación en IIS o Azure. `ConnectionStrings` es la sección que leen IIS y Azure (variable `ConnectionStrings__RestTEC`). Los reintentos automáticos chocan con las transacciones manuales que necesita el consecutivo de factura (US07). |
+| D-76 | 2026-12-28 | **Entidades de EF Core escritas a mano (US02, AB#123), en `api/RestTEC.Api/Datos/Entidades/`.** (1) Una clase por tabla, con `[Table]` y `[Column]` para que cada propiedad muestre su tabla y su columna; en C# los nombres van sin guion bajo (`Id_empleado` → `IdEmpleado`). En `RestTecDbContext.OnModelCreating` va solo lo que no cabe en atributos: llaves compuestas, relaciones, el enum `Rol` guardado como texto y `HasTrigger`. (2) Las clases llevan el sufijo `Entidad` cuando existe otra clase con el mismo nombre en la API (`EmpleadoEntidad` frente a `Dominio.Empleado`); las entidades nunca se devuelven por la API (traen el hash), siempre un DTO. (3) Se mapean solo las tablas que necesita cada User Story; hoy: PROVINCIA, CANTON, DISTRITO, EMPLEADO, TELEFONO_EMPLEADO, CLIENTE y TELEFONO_CLIENTE. (4) La hora que se guarda sale siempre de `IReloj` (`RelojCostaRica`: UTC−6, sin fracciones de segundo), nunca de `DateTime.Now`. (5) `EsquemaBdTests` compara el modelo con la BD real: cada tabla y columna existe con la misma nulabilidad, y cada tabla con triggers los declara con `HasTrigger`. Las pruebas de BD (`[FactBd]`) se saltan si la BD de Docker no responde. | Escribir las clases a mano permite documentarlas y explicarlas en la defensa. El riesgo, un nombre mal escrito, lo cubre la prueba de esquema: falla en `dotnet test` y no como excepción en la defensa. `DateTime.Now` depende de la zona del servidor (en Azure es UTC). |
+| D-77 | 2026-12-28 | **Inicio de sesión contra la BD (US02, AB#124).** (1) Dos rutas: `POST /api/auth/login` (web, tabla EMPLEADO) y `POST /api/auth/login-cliente` (móvil, tabla CLIENTE), con el mismo cuerpo `{correo, contrasena}` y el mismo límite de intentos. (2) Si la cuenta existe en la **otra** tabla y la contraseña es correcta, responde **403** (un cliente en la web, un empleado en el móvil); en cualquier otro caso, **401** con el mismo mensaje. La contraseña se verifica **una sola vez** por intento (contra un hash ficticio si el correo no existe). (3) El token del cliente lleva `sub` = cédula y rol `CLIENTE` (constante `Roles.Cliente`; no está en el enum `Rol`, que refleja la columna EMPLEADO.Rol). (4) El nombre de la sesión se arma con `NombreCompleto.Unir` (Nombre1 Nombre2 Apellido1 Apellido2, sin las partes vacías). (5) Se eliminan `UsuariosPrueba`, `EmpleadoRepositoryEnMemoria` y `UsuarioPruebaOptions`; las pruebas sin BD usan repositorios en memoria (`ApiFactory`). (6) La contraseña de los usuarios de prueba de la BD se configura con `HASH_PRUEBA` en el `.env` (§7). **Error corregido:** `bd.mjs` pasaba el hash con `sqlcmd -v`, que corta el valor en el primer `=`; todos los hashes quedaban recortados (43 de 90 caracteres) y nadie podía entrar. Ahora va como variable de entorno, y `Todo_usuario_tiene_el_hash_completo` lo revisa. | Un 403 solo con la contraseña correcta permite decirle a la persona que se equivocó de app sin revelar a un atacante qué correos existen; verificar siempre una vez iguala los tiempos de respuesta. La identidad del cliente sale del token firmado (cédula en `sub`), base de US11 (un cliente nunca ve pedidos ajenos). |
 
 ## 2. Entorno de desarrollo
 
@@ -99,7 +102,7 @@ Las reglas generales están en `AGENTS.md`; este documento registra **qué se de
 | Componente | Carpeta | Estado |
 |---|---|---|
 | Web (Angular) | `web/` | US03 (AB#61) completa. US04 (AB#66) completa: lista de restaurantes, formulario crear/editar con ubicaciones en cascada y vista de mesas por restaurante. US05 (AB#71) completa: lista de empleados, formulario crear/editar y vista de asignación a restaurantes. US06 (AB#76) completa: lista de platos, formulario y menú, con datos de prueba. US07 (AB#81) completa: lista de pedidos activos, selección de platos a facturar y factura, con datos de prueba. US08 (AB#86) completa: pedidos de la cocina agrupados por chef, tomar pedido, control de tiempos por plato y datos de prueba. US12 completa: vista de los 4 reportes Top 10 y generador de PDF (individual y consolidado) con carga diferida. 329 pruebas unitarias. Bootstrap parcial (D-34): paquete inicial de 354 kB, sin avisos de presupuesto. |
-| API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 31 pruebas en `api/RestTEC.Api.Tests`. También sirve la web compilada para publicar ambas en un solo sitio de IIS (D-68). Sin BD todavía. |
+| API (C# .NET) | `api/RestTEC.Api` | Login (`POST /api/auth/login`) con usuarios de prueba en memoria (uno por rol), hash PBKDF2 y JWT; 31 pruebas en `api/RestTEC.Api.Tests`. También sirve la web compilada para publicar ambas en un solo sitio de IIS (D-68). US02 en curso: AB#122 listo (EF Core y MongoDB configurados, `GET /api/salud`, D-75); AB#123 listo (entidades de ubicación, empleado y cliente escritas a mano, `IReloj`, D-76); AB#124 listo: login de empleados (web) y clientes (móvil) contra la BD (D-77). 67 pruebas (9 usan la BD de Docker y se saltan si no está encendida). |
 | BD SQL Server | `db/sqlserver/` | US01 (AB#116) completa: 23 tablas con restricciones con nombre, catálogos de ubicación oficiales, 10 triggers, 8 vistas (derivados y 3 reportes Top 10) y datos de prueba con fechas relativas. Pruebas en `db/sqlserver/pruebas/` (todas OK). Se administra con `node scripts/bd.mjs` (§5). |
 | BD PostgreSQL | — | No iniciado (Sprint 3) |
 | MongoDB (feedback) | `db/mongodb/` | US01 (AB#116): colección `FEEDBACK` con validador e índice único (D-74) y 40 feedback de prueba coherentes con los pedidos de SQL Server. Pruebas en `db/mongodb/pruebas/` (todas OK). Falta la API (US10) y el reporte desde la API (US08). |
@@ -312,7 +315,7 @@ node scripts/bd.mjs sql "SELECT * FROM VW_PLATO"   # consulta rápida
 docker compose stop               # al terminar, para liberar memoria (los datos se conservan)
 ```
 
-Los usuarios de prueba (`dueno@`, `admin@`, `chef@resttec.test`, `cliente@resttec.test`, etc.) usan la misma contraseña que se configuró en `api/RestTEC.Api/appsettings.Development.json` (§7): `bd.mjs` toma de ahí el hash, o de la variable de entorno `HASH_PRUEBA`, y nunca lo muestra.
+Los usuarios de prueba (`dueno@`, `admin@`, `chef@resttec.test`, `cliente@resttec.test`, etc.) usan todos la misma contraseña, cuyo hash se pone en `HASH_PRUEBA` del `.env` (§7). `bd.mjs` también acepta la variable de entorno `HASH_PRUEBA` o la sección `UsuariosPrueba` de un `appsettings.Development.json` anterior a US02, y nunca muestra el hash.
 
 | Script (`db/sqlserver/`) | Contenido |
 |---|---|
@@ -366,9 +369,13 @@ cd api
 dotnet test
 ```
 
-## 6. Contrato provisional de autenticación web (D-15)
+Las pruebas de `RestTEC.Api.Tests/BaseDatos/` leen la BD de desarrollo (Docker, con los datos de `node scripts/bd.mjs reiniciar`) usando la cadena de `appsettings.Development.json` o la variable `ConnectionStrings__RestTEC`. Si la BD no responde aparecen como **omitidas**, no como fallidas. Antes de abrir un PR conviene correrlas con Docker encendido: revisan que las entidades escritas a mano coincidan con las tablas (D-76).
 
-Implementado en `api/RestTEC.Api/Controllers/AuthController.cs`. Si cambia, actualizar `web/src/app/core/auth/auth.models.ts`.
+## 6. Contrato de autenticación (D-15, D-77)
+
+Implementado en `api/RestTEC.Api/Controllers/AuthController.cs` contra la BD (US02). Si cambia, actualizar `web/src/app/core/auth/auth.models.ts` (y el móvil en US09).
+
+### Web: empleados
 
 `POST {apiBaseUrl}/auth/login`
 
@@ -401,30 +408,53 @@ Implementado en `api/RestTEC.Api/Controllers/AuthController.cs`. Si cambia, actu
 
 El correo se envía normalizado (sin espacios y en minúsculas). La API nunca devuelve la contraseña ni su hash.
 
+El 403 solo se responde si la contraseña es correcta; con una contraseña incorrecta la respuesta es siempre 401, exista o no el correo (D-77).
+
+### Móvil: clientes
+
+`POST {apiBaseUrl}/auth/login-cliente`, con el mismo cuerpo `{ "correo", "contrasena" }`:
+
+```json
+// 200 OK
+{
+  "token": "<JWT: sub = cédula, rol CLIENTE>",
+  "expira": "2027-01-16T18:00:00Z",
+  "cliente": { "cedula": "123456789", "nombre": "Ana María Mora Solís", "correo": "cliente@resttec.test" }
+}
+```
+
+Mismos códigos que la web: 401 credenciales inválidas, **403 si la cuenta es de un empleado** (con contraseña correcta), 400 campos inválidos y 429 demasiados intentos. Las rutas que usen ese token toman la cédula del token, nunca de la petición (AGENTS.md §6).
+
 ## 7. Usuario de prueba y migración a la BD (D-18, D-19)
 
-**Usuarios de prueba (solo desarrollo):** `dueno@resttec.test` (DUENO), `admin@resttec.test` (ADMIN, restaurante 1) y `chef@resttec.test` (CHEF, restaurante 1).
-`appsettings.Development.json` está en el `.gitignore`: cada integrante crea el suyo a partir de la plantilla.
+**Conexión a las bases de datos (US02, D-75).** La API lee las cadenas de `ConnectionStrings` en `appsettings.Development.json` (ignorado por git). La plantilla `appsettings.Development.example.json` trae el formato; se reemplazan las contraseñas por las del `.env` de Docker (§5):
 
-**Configurar el usuario de prueba (una vez por máquina):**
+```json
+"ConnectionStrings": {
+  "RestTEC": "Server=localhost,1433;Database=RestTEC;User Id=sa;Password=<SQLSERVER_SA_PASSWORD>;TrustServerCertificate=True;Connect Timeout=5",
+  "MongoDB": "mongodb://resttec:<MONGO_ROOT_PASSWORD>@localhost:27017/?authSource=admin"
+}
+```
+
+- En la cadena de MongoDB, los símbolos de la contraseña como `@`, `:`, `/` o `%` se escriben codificados (`@` → `%40`). En la de SQL Server, la contraseña no puede tener `;`.
+- Si falta una cadena, la API no arranca y el error dice cuál (`Falta ConnectionStrings:MongoDB`).
+- Con la API corriendo, `curl http://localhost:5081/api/salud` debe responder `{"estado":"Healthy","componentes":{"principal":"Healthy","mongodb":"Healthy"}}`. Si dice `Unhealthy`, revisar `docker compose ps` y las contraseñas.
+- En IIS y Azure las cadenas van en variables de entorno: `ConnectionStrings__RestTEC` y `ConnectionStrings__MongoDB`.
+
+**Usuarios de prueba (solo desarrollo, D-77):** están en la BD, cargados por `02-datos-iniciales.sql` y `05-datos-prueba.sql`: `dueno@resttec.test` (DUENO), `admin@resttec.test` (ADMIN, restaurante 1), `chef@resttec.test` (CHEF, restaurante 1), `cliente@resttec.test` (cliente de la app) y los demás de §5. Todos usan la misma contraseña.
+
+**Configurar la contraseña de prueba (una vez por máquina):**
 
 ```bash
 cd api/RestTEC.Api
-cp appsettings.Development.example.json appsettings.Development.json
-dotnet build
 dotnet run --no-launch-profile -- hash "LaContraseñaQueQuieras"
-# Pegar la salida (PBKDF2-SHA256$...) en ContrasenaHash de appsettings.Development.json
+# Pegar la salida en el .env de la raíz, ENTRE COMILLAS SIMPLES (el hash trae '$'):
+#   HASH_PRUEBA='PBKDF2-SHA256$600000$...'
+cd ../..
+node scripts/bd.mjs reiniciar
 ```
 
-En ningún archivo queda la contraseña en texto plano; solo su hash.
-
-Cada usuario necesita su propio hash (la plantilla trae las tres entradas). Se puede usar la misma contraseña para los tres; cada hash tendrá una sal distinta.
-
-**Migrar a SQL Server:**
-1. Crear la tabla de empleados con la columna `ContrasenaHash NVARCHAR(200) NOT NULL` y `Correo` único (normalizado en minúsculas).
-2. Implementar `IEmpleadoRepository` con acceso a SQL Server (p. ej. `EmpleadoRepositorySqlServer`).
-3. En `Program.cs`, reemplazar el registro de `EmpleadoRepositoryEnMemoria` por la nueva implementación y quitar la sección `UsuariosPrueba`.
-4. Los hashes existentes son compatibles: se insertan tal cual. `AuthService`, el controlador y la web no cambian.
+En ningún archivo queda la contraseña en texto plano; solo su hash, en el `.env` (ignorado por git) y en la BD. Quien todavía tenga la sección `UsuariosPrueba` en su `appsettings.Development.json` puede seguir así: `bd.mjs` toma de ahí el hash y avisa que conviene pasarlo al `.env`. La API ya no lee esa sección.
 
 ## 8. Pruebas de AB#65 (flujo de inicio de sesión)
 

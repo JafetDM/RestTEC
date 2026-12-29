@@ -74,19 +74,19 @@ builder.Services.AddRateLimiter(o =>
 });
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IReloj, RelojCostaRica>();
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
-// Datos: hoy en memoria (usuarios de prueba desde configuración).
-// Al conectar SQL Server, reemplazar esta línea por la implementación con BD.
-builder.Services.Configure<List<UsuarioPruebaOptions>>(builder.Configuration.GetSection(UsuarioPruebaOptions.Seccion));
-builder.Services.AddSingleton<IEmpleadoRepository, EmpleadoRepositoryEnMemoria>();
+// Bases de datos: EF Core (BD principal), MongoDB (feedback) y health checks. Ver Datos/RegistroBaseDatos.cs.
+builder.Services.AddBaseDatos(builder.Configuration);
+
+// Repositorios (EF Core). Scoped: uno por petición, igual que el RestTecDbContext que usan.
+builder.Services.AddScoped<IEmpleadoRepository, EmpleadoRepository>();
+builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 
 var app = builder.Build();
-
-// Valida la configuración de usuarios de prueba al arrancar, no en el primer login.
-app.Services.GetRequiredService<IEmpleadoRepository>();
 
 // Errores no controlados: respuesta ProblemDetails sin detalles internos.
 app.UseExceptionHandler();
@@ -111,6 +111,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapSaludBaseDatos();
 
 // Una ruta /api desconocida responde 404 (no la página de la web).
 app.MapFallback("/api/{**resto}", () => Results.NotFound());

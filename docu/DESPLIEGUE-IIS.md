@@ -13,7 +13,7 @@ publish/RestTEC/
 ├── RestTEC.Api.dll, *.dll       ← API
 ├── web.config                   ← lo lee IIS (módulo ASP.NET Core)
 ├── appsettings.json
-├── appsettings.Production.json  ← clave JWT y usuarios de prueba (se genera; NO se sube a git)
+├── appsettings.Production.json  ← clave JWT y cadenas de conexión (se genera; NO se sube a git)
 └── wwwroot/                     ← web Angular compilada
 ```
 
@@ -45,13 +45,13 @@ Avisos la primera vez:
 
 ## 1. Generar la carpeta para IIS (en cualquier computadora del equipo)
 
-Requisitos: Node.js, npm, .NET 10 SDK y el archivo local `api/RestTEC.Api/appsettings.Development.json` con los hashes de los usuarios de prueba (ver `docu/DOCU.md` §7).
+Requisitos: Node.js, npm, .NET 10 SDK y el archivo local `api/RestTEC.Api/appsettings.Development.json` con las cadenas de conexión a SQL Server y MongoDB (ver `docu/DOCU.md` §7).
 
 ```bash
 node scripts/publicar.mjs
 ```
 
-El script compila la web, publica la API, copia la web a `wwwroot` y genera `appsettings.Production.json` con una clave JWT aleatoria nueva y los usuarios de prueba (solo hashes).
+El script compila la web, publica la API, copia la web a `wwwroot` y genera `appsettings.Production.json` con una clave JWT aleatoria nueva y las cadenas de conexión. Los usuarios están en la BD.
 
 **Probarla antes de llevarla a IIS** (opcional):
 
@@ -106,13 +106,13 @@ Cada publicación genera una clave JWT nueva: las sesiones abiertas se cierran y
 | Síntoma | Causa probable | Solución |
 |---|---|---|
 | Error **500.19** | Falta el Hosting Bundle o se instaló antes que IIS. | Instalar o *Reparar* el Hosting Bundle y reiniciar IIS (paso 2.3). |
-| Error **500.30** / **502.5** | La API no arrancó (p. ej. falta `appsettings.Production.json` o un hash mal copiado). | En `web.config` poner `stdoutLogEnabled="true"`, crear la carpeta `C:\inetpub\RestTEC\logs`, recargar y leer el archivo de `logs`. Volver a `false` al terminar. |
-| Login: "El correo o la contraseña no coinciden" | Los hashes de `appsettings.Production.json` no corresponden a la contraseña usada. | Revisar `appsettings.Development.json` en la computadora que publicó y volver a publicar. |
+| Error **500.30** / **502.5** | La API no arrancó (p. ej. falta `appsettings.Production.json` o le falta una cadena de conexión). | En `web.config` poner `stdoutLogEnabled="true"`, crear la carpeta `C:\inetpub\RestTEC\logs`, recargar y leer el archivo de `logs`. Volver a `false` al terminar. |
+| Login: "El correo o la contraseña no coinciden" | La BD se cargó con otro `HASH_PRUEBA` o no tiene los datos de prueba. | En la computadora del servidor: revisar `HASH_PRUEBA` en el `.env` y ejecutar `node scripts/bd.mjs reiniciar` (DOCU §7). Abrir `/api/salud` para confirmar que la API llega a la BD. |
 | Funciona en `localhost` pero no desde otro dispositivo | Firewall o red Pública, o red que aísla dispositivos. | Revisar el paso 4 o usar un hotspot. |
 | En los registros: *Failed to determine the https port for redirect* | El sitio solo tiene enlace http. | Es un aviso sin efecto: la API no redirige a https si el sitio no tiene enlace https. |
 
 ## Seguridad
 
 - `appsettings.Production.json` contiene la clave que firma las sesiones (JWT): no subirlo a git (`/publish/` y ese archivo están en `.gitignore`) ni compartirlo fuera del equipo.
-- La carpeta solo lleva **hashes** de las contraseñas, nunca las contraseñas.
-- En el Sprint 2 se agregará la cadena de conexión de SQL Server al mismo `appsettings.Production.json` (generado por el script), nunca al repositorio.
+- La carpeta no lleva contraseñas de usuarios (están en la BD como hash), pero `appsettings.Production.json` sí lleva las contraseñas de conexión a la BD: no compartirlo fuera del equipo.
+- `appsettings.Production.json` también lleva las cadenas de conexión a SQL Server y MongoDB, copiadas de `appsettings.Development.json` (D-75). Las BD deben estar corriendo en la misma computadora (`docker compose up -d`). Para comprobarlo, abrir `/api/salud` en el sitio publicado: debe decir `Healthy`.
